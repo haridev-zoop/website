@@ -169,7 +169,9 @@ function paintSky(mood) {
   layer.dataset.mood = mood;
   layer.style.zIndex = ++zTop;
   sky.prepend(layer);
-  const done = () => $$('.sky__base', sky).forEach((l) => l !== layer && l.remove());
+  // only ever retire layers *older* than this one. (Retiring "everything else" let a cancelled
+  // wipe take out its newer sibling, leaving no sky layer at all: a grey, unpainted hero.)
+  const done = () => { if (layer.isConnected) $$('.sky__base', sky).forEach((l) => l !== layer && +l.style.zIndex < +layer.style.zIndex && l.remove()); };
   if (reduce || !layer.animate) return done();
   const s = sky.getBoundingClientRect(), d = $('.phone').getBoundingClientRect();
   const x = d.left + d.width / 2 - s.left, y = d.top + d.height * 0.36 - s.top;

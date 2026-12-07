@@ -107,7 +107,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .hero { position: relative; height: calc(var(--u) * 1000px); overflow: clip; background: #0651fc; }
 [data-layout='m'] .hero { height: calc(var(--u) * 760px); }
 
-.sky { position: absolute; inset: 0; isolation: isolate; }
+.sky { position: absolute; inset: 0; isolation: isolate; background: #0651fc; } /* never let the texture blends meet an empty backdrop */
 .sky__base { position: absolute; inset: 0; background: linear-gradient(180deg, var(--g1) 0, var(--g2) calc(var(--u) * 1310px)); }
 .sky__base[data-mood='cobalt']    { --g1: #0651fc; --g2: #177bfd; }
 .sky__base[data-mood='bubblegum'] { --g1: #ff2f92; --g2: #ff8fcf; }
@@ -389,7 +389,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---- the gavel: comes in on SOLD and on a won bid ---- */
 .hammer {
-  position: absolute; z-index: 9; left: 0; top: -72px; width: 190px; height: auto; pointer-events: none;
+  position: absolute; z-index: 9; left: 39px; top: -33px; width: 140px; height: auto; pointer-events: none;
   transform-origin: 8% 90%; opacity: 0; rotate: 50deg;
   filter: drop-shadow(0 18px 16px rgba(0, 0, 0, .3));
 }
