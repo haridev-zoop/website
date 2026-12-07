@@ -530,70 +530,90 @@ knob.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' '
 knob.addEventListener('click', (e) => { if (e.detail === 0) autoBid(); }); // keyboard-initiated click
 
 /* ------------------------------------------------------------------ *
- * The little "swipe" pill in the manifesto bids on its own, fire and all
+ * The little "swipe" pill in the manifesto: it nudges, you swipe.
+ * Never moves on its own; same glass puck and fire as the hero.
  * ------------------------------------------------------------------ */
 const mini = $('.mini-swipe');
-if (mini && SPR) {
+if (mini) {
   const mPuck = $('i', mini), mText = $('b', mini), mHeat = $('.mini-swipe__heat', mini);
   const mf = makeFire($('canvas', mini), mini, 0, 0, 1);
-  const M = { phase: 'idle', t: 0, x: 0, v: 0, heat: 0, raf: 0, last: 0, wait: 1.2, seen: false };
-  let mPad = 0, mOverL = 0, mOverT = 0;
+  const M = { x: 0, v: 0, target: 0, k: 900, c: 45, heat: 0, held: false, done: false, raf: 0, last: 0 };
+  let mDrag = null, mOverL = 0, mOverT = 0, mPad = 0;
+  const mSpring = (k, z) => { M.k = k; M.c = 2 * Math.sqrt(k) * z; };
+  const span = () => mini.offsetWidth - mPuck.offsetWidth - 2 * mPad;
   const geo = () => {
     const cs = getComputedStyle($('canvas', mini));
     mOverL = -parseFloat(cs.left); mOverT = -parseFloat(cs.top);
     mPad = mPuck.offsetLeft;
+    mf.size();
   };
-  const span = () => mini.offsetWidth - mPuck.offsetWidth - 2 * mPad;
   function mFrame(now) {
     const dt = Math.min(0.033, (now - M.last) / 1000 || 0.016);
     M.last = now;
     const max = span(), R = mPuck.offsetWidth / 2, m = R / 29;
-    M.t += dt;
-    if (M.phase === 'idle' && M.t > M.wait) { M.phase = 'run'; M.t = 0; }
-    if (M.phase === 'run') {
-      const p = Math.min(1, M.t / 0.95);
-      M.x = max * Math.pow(p, 2.1); // pushes harder as it goes
-      if (p === 1) {
-        M.phase = 'hold'; M.t = 0;
-        const cy = mPuck.offsetTop + R;
-        for (let i = 0; i < 22; i++) mf.spawn(mOverL + rand(R * 2, mini.offsetWidth - R * 0.6), mOverT + cy - rand(0, R * 0.5), 'flame', 0.45, rand(-20, 20));
-        for (let i = 0; i < 10; i++) mf.spawn(mOverL + max + R * 1.6, mOverT + cy, 'ember', 1.2, rand(-120, 90) * m);
-      }
-    } else if (M.phase === 'hold' && M.t > 0.55) { M.phase = 'back'; M.t = 0; M.v = 0; }
-    else if (M.phase === 'back') { // wobbly spring home
-      M.v += (-380 * M.x - 2 * Math.sqrt(380) * 0.42 * M.v) * dt;
-      M.x += M.v * dt;
-      if (Math.abs(M.x) < 0.3 && Math.abs(M.v) < 5) { M.x = 0; M.phase = 'idle'; M.t = 0; M.wait = 2.6; }
-    }
-    const want = M.phase === 'run' ? M.x / max : M.phase === 'hold' ? 1 : 0;
+    for (let i = 0; i < 2; i++) { const h = dt / 2; M.v += (M.k * (M.target - M.x) - M.c * M.v) * h; M.x += M.v * h; }
+    const p = Math.max(0, Math.min(1, M.x / max));
+    const want = M.done ? 1 : p;
     M.heat += (want - M.heat) * Math.min(1, dt * (want > M.heat ? 10 : 3));
     const h = M.heat;
-    if (M.phase === 'run' && h > 0.04) {
+    if (SPR && M.held && h > 0.04) {
       const cx = mOverL + mPad + M.x + R, cy = mOverT + mPuck.offsetTop + R;
-      const n = h * 150 * dt;
+      const n = (h * 150 + Math.abs(M.v) * 0.08 * m) * dt;
       for (let i = 0; i < n || Math.random() < n - i; i++) {
         const back = Math.pow(Math.random(), 1.8) * Math.min(M.x + R * 0.4, R * (1 + h * 4));
-        mf.spawn(cx - R * 0.5 - back, cy + rand(-R * 0.7, R * 0.3), 'flame', h * 0.9);
+        mf.spawn(cx - R * 0.5 - back, cy + rand(-R * 0.7, R * 0.3), 'flame', h * 0.9, -M.v * 0.12);
       }
       if (Math.random() < h * dt * 14) mf.spawn(cx - R * 0.4, cy, 'ember', h);
     }
-    const amp = Math.pow(Math.max(0, h - 0.1), 1.4) * 2.6 * m;
+    const amp = reduce ? 0 : Math.pow(Math.max(0, h - 0.1), 1.4) * 2.6 * m;
+    const sq = Math.min(0.2, Math.abs(M.v) / (3600 * m));
     const g = 1 + h * 0.26;
-    mPuck.style.transform = `translate(${M.x + (amp ? rand(-amp, amp) : 0)}px, ${amp ? rand(-amp, amp) * 0.8 : 0}px) rotate(${amp ? rand(-amp, amp) * 1.6 : 0}deg) scale(${g})`;
+    mPuck.style.transform = `translate(${M.x + (amp ? rand(-amp, amp) : 0)}px, ${amp ? rand(-amp, amp) * 0.8 : 0}px) rotate(${amp ? rand(-amp, amp) * 1.6 : 0}deg) scale(${g * (1 + sq)}, ${g * (1 - sq * 0.6)})`;
     mPuck.style.setProperty('--heat', h.toFixed(3));
     mHeat.style.transform = `scaleX(${((mPad + M.x + R * 2.2) / mini.offsetWidth).toFixed(4)})`;
     mHeat.style.opacity = Math.min(1, h * 1.8).toFixed(3);
-    mText.style.opacity = String(Math.max(0, 1 - (M.x / max) * 1.5));
-    mini.classList.toggle('is-hot', M.phase === 'hold');
+    mText.style.opacity = String(Math.max(0, 1 - p * 1.5));
     mf.draw(dt);
-    M.raf = M.seen ? requestAnimationFrame(mFrame) : 0;
+    const settled = !M.held && !M.done && Math.abs(M.x - M.target) < 0.3 && Math.abs(M.v) < 4 && h < 0.01 && !mf.parts.length;
+    if (settled) { M.raf = 0; M.x = M.target; M.heat = 0; mini.classList.remove('is-live'); return; }
+    M.raf = requestAnimationFrame(mFrame);
   }
-  const mStart = () => { if (!M.raf) { geo(); mf.size(); M.last = performance.now(); M.raf = requestAnimationFrame(mFrame); } };
-  new IntersectionObserver(([e]) => { M.seen = e.isIntersecting; if (M.seen) mStart(); }).observe(mini);
-  const poke = () => { if (M.phase === 'idle') M.t = M.wait; };
-  mini.addEventListener('pointerenter', poke);
-  mini.addEventListener('click', poke);
-  addEventListener('resize', () => { geo(); mf.size(); });
+  const mWake = () => { mini.classList.add('is-live'); if (!M.raf) { geo(); M.last = performance.now(); M.raf = requestAnimationFrame(mFrame); } };
+  function mCommit() {
+    M.done = true; M.held = false;
+    mSpring(1400, 0.5); M.target = span();
+    mini.classList.add('is-hot');
+    buzz([20, 30, 40]);
+    if (SPR) {
+      const R = mPuck.offsetWidth / 2, cy = mOverT + mPuck.offsetTop + R;
+      for (let i = 0; i < 22; i++) mf.spawn(mOverL + rand(R * 2, mini.offsetWidth - R * 0.6), cy - rand(0, R * 0.5), 'flame', 0.45, rand(-20, 20));
+      for (let i = 0; i < 10; i++) mf.spawn(mOverL + span() + R * 1.6, cy, 'ember', 1.2, rand(-120, 90));
+    }
+    setTimeout(() => { M.done = false; mini.classList.remove('is-hot'); mSpring(380, 0.42); M.target = 0; mWake(); }, 700);
+  }
+  mini.addEventListener('pointerdown', (e) => {
+    if (M.done) return;
+    e.preventDefault();
+    mini.setPointerCapture(e.pointerId);
+    geo();
+    mDrag = { x0: e.clientX, from: M.x };
+    M.held = true; mSpring(900, 0.75);
+    mWake();
+  });
+  mini.addEventListener('pointermove', (e) => {
+    if (!mDrag) return;
+    const max = span(), dx = e.clientX - mDrag.x0 + mDrag.from;
+    M.target = dx > max * 0.9 ? max : Math.max(0, Math.min(max, dx));
+  });
+  const mEnd = () => {
+    if (!mDrag) return;
+    mDrag = null;
+    if (M.x > span() * 0.8 || M.target >= span()) mCommit();
+    else { M.held = false; mSpring(380, 0.45); M.target = 0; mWake(); }
+  };
+  mini.addEventListener('pointerup', mEnd);
+  mini.addEventListener('pointercancel', mEnd);
+  addEventListener('resize', geo);
 }
 
 /* ------------------------------------------------------------------ *
@@ -706,6 +726,18 @@ rw.append(receipt);
 layout();
 glitchWord($('#word'));
 glitchWord($('#foot-word'), { min: 2.4, max: 5.5, burstEvery: 5 });
+glitchWord($('#nav-word'), { min: 3, max: 7.5, burstEvery: 6 });
+// demo "people bidding" count in the nav: drifts a little, never jumps
+{
+  const el = $('[data-live]');
+  let n = 2431;
+  if (el && !reduce) setInterval(() => {
+    if (document.hidden) return;
+    n = Math.max(1800, n + Math.round(rand(-9, 14)));
+    el.textContent = inr(n);
+    el.classList.remove('is-tick'); void el.offsetWidth; el.classList.add('is-tick');
+  }, 2200);
+}
 bars.forEach((b, j) => b.setAttribute('aria-selected', j === 0));
 if (document.fonts) document.fonts.ready.then(initWave); else initWave();
 startLoop();
