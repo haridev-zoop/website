@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 .nav__cta {
   position: relative; display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px;
-  font: 400 14px/1 var(--display); letter-spacing: .01em; color: #fff; text-decoration: none; white-space: nowrap;
+  font: 900 italic 14.5px/1 var(--sans); letter-spacing: -.005em; color: #fff; text-decoration: none; white-space: nowrap;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 55%),
     linear-gradient(111.78deg, #1a74ff 17%, #0651fc 60%, #1f3fbe 100%);
