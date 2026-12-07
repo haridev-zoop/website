@@ -114,7 +114,7 @@ const PRODUCTS = [
   { mood: 'cobalt', meta: '#0651fc', lot: 3, name: 'Denim jacket · M', mrp: 3499, cur: 520, src: 'img/p-jacket.webp', cx: 150.8, cy: 200.7, w: 225.7, r: -2.4 },
   { mood: 'bubblegum', meta: '#ff2f92', lot: 4, name: 'Red velvet low-tops · 9', mrp: 7999, cur: 760, src: 'img/p-sneaker.webp', cx: 146, cy: 214, w: 312, r: -11 },
   { mood: 'marigold', meta: '#ff6a00', lot: 5, name: 'Eau de parfum · 100 ml', mrp: 4250, cur: 340, src: 'img/p-perfume.webp', cx: 144, cy: 205, w: 168, r: 6 },
-  { mood: 'lime', meta: '#36c800', lot: 6, name: 'Cat-eye sunglasses', mrp: 2199, cur: 210, src: 'img/p-shades.webp', cx: 145, cy: 212, w: 272, r: -9 },
+  { mood: 'lime', meta: '#ffb300', lot: 6, name: 'Cat-eye sunglasses', mrp: 2199, cur: 210, src: 'img/p-shades.webp', cx: 145, cy: 212, w: 272, r: -9 },
 ];
 const ROUND = 7000; // ms per lot — the 7-second clock
 const inr = (n) => n.toLocaleString('en-IN');
