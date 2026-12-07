@@ -68,15 +68,23 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .nav__logo { display: flex; align-items: center; padding: 6px 8px; margin-right: auto; color: var(--blue); text-decoration: none; transition: rotate .45s var(--pop), scale .45s var(--pop); }
 .nav__logo:hover { rotate: -4deg; scale: 1.08; }
 
-.nav__links { display: flex; gap: 2px; }
+.nav__links { position: relative; display: flex; gap: 2px; }
 .nav__links a {
-  position: relative; font: 650 13.5px/1 var(--sans); color: var(--ink-2); text-decoration: none; padding: 12px 13px; border-radius: 999px; white-space: nowrap;
-  transition: background .2s, color .2s, rotate .45s var(--pop), scale .45s var(--pop), box-shadow .3s;
+  position: relative; z-index: 1; font: 650 13.5px/1 var(--sans); color: var(--ink-2); text-decoration: none; padding: 12px 13px; border-radius: 999px; white-space: nowrap;
+  transition: color .25s; outline: none;
 }
-.nav__links a:hover, .nav__links a:focus-visible {
-  background: var(--pop); color: var(--ink); rotate: var(--tilt); scale: 1.08; outline: none;
-  box-shadow: 0 6px 12px -4px rgba(11, 18, 32, .3), inset 0 1px 0 rgba(255, 255, 255, .6);
+.nav__links a.is-hot { color: var(--ink); }
+/* slime: two flat-colour blobs that merge through the goo filter; the lead edge races ahead, the trail edge drags */
+.nav__goo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; filter: url(#goo); opacity: 0; transition: opacity .22s; }
+.nav__goo.is-on { opacity: 1; }
+.blob { position: absolute; left: 0; top: 0; display: block; will-change: transform, width, height; background-color: var(--blob, #ff2f92); transition: background-color .3s; }
+.blob--main {
+  background-image:
+    radial-gradient(70% 55% at 32% 18%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(90% 70% at 70% 105%, rgba(0, 0, 0, .22), rgba(0, 0, 0, 0) 65%);
 }
+@media (hover: none) { .nav__goo { display: none; } }
+
 .nav__cta {
   position: relative; display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px;
   font: 900 italic 14.5px/1 var(--sans); letter-spacing: -.005em; color: #fff; text-decoration: none; white-space: nowrap;
@@ -255,16 +263,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .burst.is-on { opacity: 1; scale: 1; animation: burst .55s var(--spring) both; } /* only ever appears when the gavel lands */
 @keyframes burst { 0% { opacity: 1; scale: .25; rotate: -70deg; } 55% { scale: 1.12; } 100% { opacity: 1; scale: 1; rotate: -27.62deg; } }
 
-.tag { position: absolute; left: calc(-33.6px - 113px); top: calc(163px - 96.4px); width: 226px; height: 192.8px; pointer-events: none; }
-[data-layout='m'] .tag { left: calc(-6px - 113px); top: calc(150px - 96.4px); scale: .82; }
-.tag img { position: absolute; left: 50%; top: 50%; width: 135px; height: 184px; translate: -50% -50%; rotate: 106.52deg; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .18)); }
+/* MRP tag: a thread from the lot to the tag's eyelet, both driven by the wind rig in main.js */
+.thread { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .35s; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .18)); }
+.thread path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.thread__base { stroke: #c9b583; stroke-width: 2.6; }
+.thread__twist { stroke: #fff4d6; stroke-width: 1.3; stroke-dasharray: 1.6 2.3; }
+.thread__knot { fill: #e8dcb6; }
+.tag { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transform-origin: 0 0; opacity: 0; transition: opacity .35s; will-change: translate, rotate; filter: drop-shadow(0 9px 9px rgba(0, 0, 0, .2)); }
+.device.is-rig .thread, .device.is-rig .tag { opacity: 1; }
+.tag img { position: absolute; left: -34.5px; top: -9px; width: 120.5px; height: 145px; max-width: none; }
 .tag__txt {
-  position: absolute; left: calc(50% - 32px); top: calc(50% + 4px); translate: -50% -50%; rotate: -7.56deg;
-  display: grid; justify-items: center; font-family: var(--display); opacity: .62; line-height: 1;
-  background: linear-gradient(#000, #666); -webkit-background-clip: text; background-clip: text; color: transparent;
+  position: absolute; left: 28px; top: 69px; translate: -50% -50%; rotate: -90deg;
+  display: grid; justify-items: center; font-family: var(--display); line-height: 1; white-space: nowrap;
+  color: rgba(22, 24, 38, .66); mix-blend-mode: multiply;
 }
-.tag__txt small { font-size: 13.4px; }
-.tag__txt b { font-weight: 400; font-size: 30.66px; letter-spacing: -.5px; }
+.tag__txt small { font-size: 11px; }
+.tag__txt b { font-weight: 400; font-size: 25px; letter-spacing: -.5px; }
 
 .products { position: absolute; inset: 0; pointer-events: none; }
 .prod {
@@ -272,7 +286,23 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   translate: -50% -50%; rotate: var(--r); opacity: 0; visibility: hidden;
   filter: drop-shadow(0 16px 18px rgba(11, 18, 32, .22));
 }
-.prod.is-on { opacity: 1; visibility: visible; animation: prod-in .8s var(--spring) both; }
+.prod.is-on { opacity: 1; visibility: visible; animation: prod-in .8s var(--spring) both, prod-float 3.6s ease-in-out .8s infinite alternate; }
+/* the lot hovers until the gavel hits it; prod-in stays in the list so the entrance never replays */
+.prod.is-on.is-first { animation: prod-float 3.6s ease-in-out infinite alternate; } /* first lot: no entrance, so LCP never waits on an animation */
+.prod.is-on.is-hit, .prod.is-on.is-first.is-hit { animation: prod-in .8s var(--spring) both, prod-hit .62s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes prod-float {
+  from { transform: translate3d(0, 5px, 0) rotate(-1.2deg); }
+  to   { transform: translate3d(0, -11px, 0) rotate(1.4deg); }
+}
+@keyframes prod-hit {
+  0%   { transform: translate3d(0, 0, 0); }
+  10%  { transform: translate3d(0, 20px, 0) scale(1.14, .78) rotate(-3deg); }
+  28%  { transform: translate3d(0, -13px, 0) scale(.93, 1.1) rotate(4deg); }
+  46%  { transform: translate3d(5px, 6px, 0) scale(1.05, .95) rotate(-2.5deg); }
+  64%  { transform: translate3d(-3px, -3px, 0) scale(.99, 1.02) rotate(1.4deg); }
+  82%  { transform: translate3d(1px, 2px, 0) rotate(-.5deg); }
+  100% { transform: translate3d(0, 0, 0); }
+}
 .prod.is-off { visibility: visible; animation: prod-out .32s cubic-bezier(.5, 0, .75, 0) both; }
 @keyframes prod-in { from { opacity: 0; translate: -50% -95%; scale: .45; rotate: calc(var(--r) - 24deg); } 25% { opacity: 1; } }
 @keyframes prod-out { to { opacity: 0; translate: -10% -30%; scale: .6; rotate: calc(var(--r) + 28deg); } }
@@ -394,29 +424,43 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: linear-gradient(90deg, red, #ff8832); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .inl { display: inline-block; vertical-align: middle; width: auto; margin: -.4em .04em -.3em; transition: scale .4s var(--pop); will-change: transform; }
-.inl-mega { height: 1.75em; rotate: -6deg; transform-origin: 30% 80%; animation: mega 3.6s linear infinite; }
-.inl-shoe { height: 1.28em; rotate: -4deg; transform-origin: 50% 100%; animation: shoe 2.9s linear infinite .6s; }
+.inl-mega { height: 1.75em; rotate: -6deg; transform-origin: 40% 60%; animation: mega 3.4s linear infinite; }
+.inl-shoe { height: 1.28em; rotate: -4deg; transform-origin: 12% 88%; animation: shoe 3.1s linear infinite .5s; }
 .inl:hover { scale: 1.15; }
-/* cartoon motion: anticipate, snap, overshoot, settle, hold. Nothing but transforms, so it stays on the compositor. */
-@keyframes mega { /* shouting through the megaphone */
-  0%, 52%  { transform: translate(0, 0) scale(1, 1) rotate(0); }
-  58%      { transform: translate(-.04em, .03em) scale(1.06, .9) rotate(-9deg); }          /* inhale */
-  63%      { transform: translate(.05em, -.04em) scale(.92, 1.14) rotate(7deg); }          /* BLAST */
-  67%      { transform: translate(-.02em, 0) scale(1.1, .94) rotate(-5deg); }
-  71%      { transform: translate(.03em, -.02em) scale(.96, 1.07) rotate(4deg); }
-  75%      { transform: translate(-.015em, 0) scale(1.04, .97) rotate(-2.5deg); }
-  80%      { transform: translate(0, 0) scale(.99, 1.01) rotate(1deg); }
-  86%, 100%{ transform: translate(0, 0) scale(1, 1) rotate(0); }
+/* Movement only. No scaling, no squashing: the horn buzzes like it is screaming, the shoe taps like a dancer's. */
+@keyframes mega {
+  0%, 56%, 100% { transform: none; }
+  57.5% { transform: translate(.018em, -.012em) rotate(1.6deg); }
+  59%   { transform: translate(-.02em, .01em) rotate(-1.8deg); }
+  60.5% { transform: translate(.016em, .014em) rotate(1.4deg); }
+  62%   { transform: translate(-.018em, -.014em) rotate(-1.6deg); }
+  63.5% { transform: translate(.02em, 0) rotate(1.8deg); }
+  65%   { transform: translate(-.015em, .012em) rotate(-1.3deg); }
+  66.5% { transform: translate(.018em, -.01em) rotate(1.5deg); }
+  68%   { transform: translate(-.02em, .008em) rotate(-1.7deg); }
+  69.5% { transform: translate(.014em, .014em) rotate(1.2deg); }
+  71%   { transform: translate(-.016em, -.012em) rotate(-1.4deg); }
+  72.5% { transform: translate(.015em, 0) rotate(1.3deg); }
+  74%   { transform: translate(-.012em, .01em) rotate(-1deg); }
+  75.5% { transform: translate(.01em, -.008em) rotate(.8deg); }
+  77%   { transform: translate(-.006em, 0) rotate(-.5deg); }
+  78.5% { transform: none; }
 }
-@keyframes shoe { /* a little hop with squash on landing */
-  0%, 30%  { transform: translate(0, 0) scale(1, 1) rotate(0); }
-  38%      { transform: translate(0, .02em) scale(1.08, .88) rotate(2deg); }               /* crouch */
-  50%      { transform: translate(.03em, -.34em) scale(.9, 1.14) rotate(-9deg); }          /* up */
-  62%      { transform: translate(.05em, -.4em) scale(.94, 1.08) rotate(-12deg); }         /* hang */
-  74%      { transform: translate(0, 0) scale(1.14, .82) rotate(3deg); }                   /* land, squash */
-  81%      { transform: translate(0, 0) scale(.96, 1.06) rotate(-1.5deg); }
-  88%      { transform: translate(0, 0) scale(1.02, .98) rotate(.5deg); }
-  94%, 100%{ transform: translate(0, 0) scale(1, 1) rotate(0); }
+@keyframes shoe { /* toe-tap, toe-tap, tap-tap-tap, heel drop */
+  0%, 22%, 100% { transform: none; animation-timing-function: ease-out; }
+  25% { transform: rotate(-9deg) translateY(-.02em); }
+  28% { transform: none; }
+  34% { transform: rotate(-9deg) translateY(-.02em); }
+  37% { transform: none; }
+  46% { transform: rotate(-8deg) translateY(-.02em); }
+  48.5% { transform: translateX(.01em); }
+  51% { transform: rotate(-8deg) translateY(-.02em); }
+  53.5% { transform: none; }
+  56% { transform: rotate(-8deg) translateY(-.02em); }
+  58.5% { transform: none; }
+  64% { transform: translateX(.03em) rotate(-3deg); }
+  70% { transform: translateX(-.015em); }
+  76% { transform: none; }
 }
 .mini-swipe {
   position: relative; display: inline-flex; align-items: center; vertical-align: middle; height: 1.27em; margin: -.3em .08em -.2em;

@@ -111,10 +111,10 @@ function glitchWord(container, { min = 1.6, max = 4.2, burstEvery = 4 } = {}) {
  * Products — each one recolours the sky ("mood") from the phone out
  * ------------------------------------------------------------------ */
 const PRODUCTS = [
-  { mood: 'cobalt', meta: '#0651fc', lot: 3, name: 'Denim jacket · M', mrp: 3499, cur: 520, src: 'img/p-jacket.webp', cx: 150.8, cy: 200.7, w: 225.7, r: -2.4 },
-  { mood: 'bubblegum', meta: '#ff2f92', lot: 4, name: 'Red velvet low-tops · 9', mrp: 7999, cur: 760, src: 'img/p-sneaker.webp', cx: 146, cy: 214, w: 312, r: -11 },
-  { mood: 'marigold', meta: '#ff6a00', lot: 5, name: 'Eau de parfum · 100 ml', mrp: 4250, cur: 340, src: 'img/p-perfume.webp', cx: 144, cy: 205, w: 168, r: 6 },
-  { mood: 'lime', meta: '#ffb300', lot: 6, name: 'Cat-eye sunglasses', mrp: 2199, cur: 210, src: 'img/p-shades.webp', cx: 145, cy: 212, w: 272, r: -9 },
+  { mood: 'cobalt', meta: '#0651fc', lot: 3, name: 'Denim jacket · M', mrp: 3499, cur: 520, src: 'img/p-jacket.webp', h: 319.6, ax: 0.13, ay: 0.13, cx: 150.8, cy: 200.7, w: 225.7, r: -2.4 },
+  { mood: 'bubblegum', meta: '#ff2f92', lot: 4, name: 'Red velvet low-tops · 9', mrp: 7999, cur: 760, src: 'img/p-sneaker.webp', h: 125.3, ax: 0.16, ay: 0.3, cx: 146, cy: 214, w: 312, r: -11 },
+  { mood: 'marigold', meta: '#ff6a00', lot: 5, name: 'Eau de parfum · 100 ml', mrp: 4250, cur: 340, src: 'img/p-perfume.webp', h: 238.6, ax: 0.22, ay: 0.3, cx: 144, cy: 205, w: 168, r: 6 },
+  { mood: 'lime', meta: '#ffb300', lot: 6, name: 'Cat-eye sunglasses', mrp: 2199, cur: 210, src: 'img/p-shades.webp', h: 129.8, ax: 0.05, ay: 0.42, cx: 145, cy: 212, w: 272, r: -9 },
 ];
 const ROUND = 7000; // ms per lot — the 7-second clock
 const inr = (n) => n.toLocaleString('en-IN');
@@ -135,7 +135,7 @@ const prodImgs = PRODUCTS.map((p, i) => {
   im.className = 'prod';
   im.alt = p.name;
   im.decoding = 'async';
-  if (i === 0) { im.src = p.src; im.fetchPriority = 'high'; im.classList.add('is-on'); im.style.animation = 'none'; }
+  if (i === 0) { im.src = p.src; im.fetchPriority = 'high'; im.classList.add('is-on', 'is-first'); }
   im.style.cssText += `--cx:${p.cx};--cy:${p.cy};--w:${p.w};--r:${p.r}deg`;
   productsEl.append(im);
   return im;
@@ -191,7 +191,7 @@ function go(i, user = false) {
   lotcard.classList.remove('is-sold');
 
   const show = () => {
-    prev.style.animation = next.style.animation = '';
+    prev.classList.remove('is-first');
     prev.classList.remove('is-on');
     if (prev !== next) {
       prev.classList.add('is-off');
@@ -204,6 +204,7 @@ function go(i, user = false) {
   next.decode ? next.decode().then(show, show) : show();
 
   burst.classList.remove('is-on');
+  rig.attach(i);
   setText('lot', p.lot);
   setText('name', p.name);
   setText('mrp', inr(p.mrp));
@@ -226,6 +227,7 @@ function tick(t) {
   const dt = Math.min(64, t - (last || t));
   last = t;
   waveStep(dt);
+  rig.step(dt);
   if (paused.size || reduce) return;
   elapsed += dt;
   const k = Math.min(1, elapsed / ROUND);
@@ -263,6 +265,90 @@ addEventListener('keydown', (e) => {
 });
 
 /* ------------------------------------------------------------------ *
+ * The MRP tag. A verlet thread is tied to a point on whichever lot is
+ * showing; the tag hangs off its end. The lot floats and gets hit, and
+ * the sky has a steady breeze with gusts, so the thread sags, whips and
+ * settles on its own.
+ * ------------------------------------------------------------------ */
+const thread = $('.thread', device);
+const tagEl = $('.tag', device);
+const [tBase, tTwist] = $$('.thread__base, .thread__twist', thread);
+const knot = $('.thread__knot', thread);
+const RN = 10, RL = 11.5; // nodes, segment length (design px)
+const rig = (() => {
+  const x = new Float32Array(RN), y = new Float32Array(RN), px = new Float32Array(RN), py = new Float32Array(RN);
+  const A = { x: 0, y: 0 };
+  let t = 0, ang = 0, fresh = true, hideT = 0, cs = null, started = false;
+  const anchor = () => {
+    const p = PRODUCTS[idx], el = prodImgs[idx];
+    cs = cs && cs.el === el ? cs : { el, st: getComputedStyle(el) };
+    const st = cs.st, m = new DOMMatrix(st.transform === 'none' ? undefined : st.transform);
+    const r = (parseFloat(st.rotate) || 0) * Math.PI / 180, sc = parseFloat(st.scale) || 1;
+    const lx = (p.ax - 0.5) * p.w, ly = (p.ay - 0.5) * p.h;
+    const qx = (m.a * lx + m.c * ly) * sc, qy = (m.b * lx + m.d * ly) * sc;
+    A.x = p.cx + qx * Math.cos(r) - qy * Math.sin(r) + m.e;
+    A.y = p.cy + qx * Math.sin(r) + qy * Math.cos(r) + m.f;
+  };
+  const place = () => { // start as a loose droop from the new anchor
+    anchor();
+    for (let i = 0; i < RN; i++) { x[i] = px[i] = A.x - i * RL * 0.8; y[i] = py[i] = A.y + i * RL * 0.5; }
+    ang = 0.9;
+  };
+  return {
+    attach() {
+      device.classList.remove('is-rig');
+      clearTimeout(hideT);
+      fresh = true;
+      hideT = setTimeout(() => { place(); fresh = false; device.classList.add('is-rig'); }, started ? 560 : 0);
+      started = true;
+    },
+    step(dt) {
+      if (fresh) return;
+      dt = Math.min(dt / 1000, 1 / 30); t += dt;
+      anchor();
+      // breeze: always from the right, gusting, with a slow swirl on top
+      const gust = 0.62 + 0.38 * Math.sin(t * 0.7) * Math.sin(t * 0.31 + 1.3) + 0.22 * Math.sin(t * 1.9);
+      const wx = reduce ? 0 : -(0.9 + 1.5 * gust) * 520, wy = reduce ? 0 : Math.sin(t * 2.3) * 140 + Math.sin(t * 0.9) * 90;
+      const G = 560;
+      x[0] = A.x; y[0] = A.y;
+      const steps = 2, h = dt / steps;
+      for (let s = 0; s < steps; s++) {
+        for (let i = 1; i < RN; i++) {
+          const tip = i === RN - 1, kw = tip ? 1 : 0.55, kg = tip ? 2.2 : 1;
+          const vx = (x[i] - px[i]) * 0.992, vy = (y[i] - py[i]) * 0.992;
+          px[i] = x[i]; py[i] = y[i];
+          x[i] += vx + wx * kw * h * h;
+          y[i] += vy + (G * kg + wy * kw * 0.3) * h * h;
+        }
+        for (let k = 0; k < 7; k++) {
+          x[0] = A.x; y[0] = A.y;
+          for (let i = 0; i < RN - 1; i++) {
+            const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], d = Math.hypot(dx, dy) || 1e-3, e = (d - RL) / d;
+            const w0 = i === 0 ? 0 : 0.5, w1 = i === 0 ? 1 : 0.5;
+            x[i] += dx * e * w0; y[i] += dy * e * w0;
+            x[i + 1] -= dx * e * w1; y[i + 1] -= dy * e * w1;
+          }
+        }
+      }
+      // tag follows the last segment; a touch of flutter rides on the gusts
+      const dx = x[RN - 1] - x[RN - 3], dy = y[RN - 1] - y[RN - 3];
+      let target = -Math.atan2(dx, dy);
+      target += reduce ? 0 : Math.sin(t * 5.1 + 0.6) * 0.07 * (0.4 + gust);
+      let dA = target - ang; dA = Math.atan2(Math.sin(dA), Math.cos(dA));
+      ang += dA * Math.min(1, dt * 9);
+      tagEl.style.translate = `${x[RN - 1].toFixed(2)}px ${y[RN - 1].toFixed(2)}px`;
+      tagEl.style.rotate = `${ang.toFixed(4)}rad`;
+      // thread as a smooth curve through the nodes
+      let d = `M${x[0].toFixed(1)} ${y[0].toFixed(1)}`;
+      for (let i = 1; i < RN - 1; i++) d += `Q${x[i].toFixed(1)} ${y[i].toFixed(1)} ${((x[i] + x[i + 1]) / 2).toFixed(1)} ${((y[i] + y[i + 1]) / 2).toFixed(1)}`;
+      d += `L${x[RN - 1].toFixed(1)} ${y[RN - 1].toFixed(1)}`;
+      tBase.setAttribute('d', d); tTwist.setAttribute('d', d);
+      knot.setAttribute('cx', A.x.toFixed(1)); knot.setAttribute('cy', A.y.toFixed(1));
+    },
+  };
+})();
+
+/* ------------------------------------------------------------------ *
  * The gavel. Flies in, winds up, comes down on the lot: the phone takes
  * the hit, the stamp lands, then it swings back out.
  * ------------------------------------------------------------------ */
@@ -274,6 +360,8 @@ function slam(stamp, onHit) {
     lotcard.dataset.stamp = stamp;
     lotcard.classList.add('is-sold');
     burst.classList.remove('is-on'); void burst.offsetWidth; burst.classList.add('is-on');
+    const pr = $('.prod.is-on', device);
+    if (pr) { pr.classList.remove('is-hit'); void pr.offsetWidth; pr.classList.add('is-hit'); setTimeout(() => pr.classList.remove('is-hit'), 640); }
     onHit && onHit();
   };
   if (reduce) { hit(); return; }
@@ -666,6 +754,81 @@ if (mini) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Nav links: a slime blob that flows to whatever you hover. Each edge is
+ * its own spring, so it stretches toward the target (lead edge fast, trail
+ * edge dragging), thins out while stretched, wobbles, and throws a
+ * droplet that pinches off and is reabsorbed.
+ * ------------------------------------------------------------------ */
+{
+  const box = $('.nav__links');
+  const goo = box && $('.nav__goo', box);
+  const links = box ? $$('a', box) : [];
+  if (goo && links.length && !reduce) {
+    const bm = $('.blob--main', goo), bd = $('.blob--drop', goo);
+    const B = { L: 0, R: 0, vL: 0, vR: 0, tL: 0, tR: 0, lead: 1, y: 0, h: 0, dx: 0, dv: 0, on: false, raf: 0, last: 0, t: 0, cur: null, off: 0 };
+    const spring = (v, x, tgt, k, c, dt) => { v += (k * (tgt - x) - c * v) * dt; return [v, x + v * dt]; };
+    const aim = (a) => { B.tL = a.offsetLeft; B.tR = a.offsetLeft + a.offsetWidth; B.y = a.offsetTop; B.h = a.offsetHeight; };
+    function frame(now) {
+      const dt = Math.min(0.032, (now - B.last) / 1000 || 0.016);
+      B.last = now; B.t += dt;
+      const right = B.lead > 0;
+      [B.vR, B.R] = spring(B.vR, B.R, B.tR, right ? 560 : 190, right ? 27 : 15, dt);
+      [B.vL, B.L] = spring(B.vL, B.L, B.tL, right ? 190 : 560, right ? 15 : 27, dt);
+      const w = Math.max(6, B.R - B.L), tw = Math.max(6, B.tR - B.tL);
+      const stretch = (w - tw) / tw;
+      const sy = Math.max(0.74, Math.min(1.14, 1 - stretch * 0.32)); // volume-ish: long = thin
+      const h = B.h * sy, top = B.y + (B.h - h) / 2;
+      const t = B.t, wob = B.on ? 1 : 0.4;
+      const r = (a, f, p) => (50 + a * wob * Math.sin(t * f + p)).toFixed(1);
+      bm.style.cssText = `width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:translate(${B.L.toFixed(1)}px,${top.toFixed(1)}px);` +
+        `border-radius:${r(9, 2.3, 0)}% ${r(9, 1.9, 1.7)}% ${r(9, 2.7, 3.1)}% ${r(9, 2.1, 4.4)}% / ${r(14, 1.7, 2)}% ${r(14, 2.4, 0.5)}% ${r(14, 2.0, 3.6)}% ${r(14, 1.5, 5)}%`;
+      // droplet: lags the blob's centre, sags below it, only swells while things are moving
+      const cx = (B.L + B.R) / 2;
+      [B.dv, B.dx] = spring(B.dv, B.dx, cx, 70, 7.5, dt);
+      const speed = Math.min(1, (Math.abs(B.vL) + Math.abs(B.vR)) / 900);
+      const ds = 7 + speed * 10 + (B.on ? 2 : 0);
+      bd.style.cssText = `width:${ds.toFixed(1)}px;height:${(ds * 1.1).toFixed(1)}px;border-radius:50%;transform:translate(${(B.dx - ds / 2).toFixed(1)}px,${(B.y + B.h * 0.72 + speed * 6).toFixed(1)}px);opacity:${B.on ? 1 : 0.0}`;
+      const idle = !B.on && Math.abs(B.vL) + Math.abs(B.vR) < 4 && Math.abs(B.dv) < 4 && Math.abs(B.R - B.L) < tw + 2;
+      if (idle && B.off && now > B.off) { B.raf = 0; goo.classList.remove('is-on'); return; }
+      B.raf = requestAnimationFrame(frame);
+    }
+    const wake = () => { if (!B.raf) { B.last = performance.now(); B.raf = requestAnimationFrame(frame); } };
+    function enter(a, px) {
+      const first = !goo.classList.contains('is-on') || !B.cur;
+      if (first) { // splat out of the pointer
+        const x = Math.max(a.offsetLeft, Math.min(a.offsetLeft + a.offsetWidth, px ?? a.offsetLeft + a.offsetWidth / 2));
+        B.L = x - 6; B.R = x + 6; B.vL = B.vR = 0; B.dx = x; B.dv = 0;
+        aim(a); B.y = a.offsetTop; B.h = a.offsetHeight;
+      }
+      const prevC = (B.tL + B.tR) / 2;
+      aim(a);
+      if (!first) B.lead = (B.tL + B.tR) / 2 >= prevC ? 1 : -1;
+      else B.lead = 1;
+      B.cur = a; B.on = true; B.off = 0;
+      goo.style.setProperty('--blob', a.style.getPropertyValue('--pop') || '#ff2f92');
+      links.forEach((l) => l.classList.toggle('is-hot', l === a));
+      goo.classList.add('is-on');
+      wake();
+    }
+    function leave() {
+      B.on = false;
+      links.forEach((l) => l.classList.remove('is-hot'));
+      if (B.cur) { const c = (B.tL + B.tR) / 2; B.tL = c - 6; B.tR = c + 6; } // pull in to a droplet, then fade
+      B.off = performance.now() + 260;
+      goo.classList.remove('is-on');
+      wake();
+    }
+    let lt = 0;
+    links.forEach((a) => {
+      a.addEventListener('pointerenter', (e) => { clearTimeout(lt); if (e.pointerType === 'touch') return; enter(a, e.clientX - box.getBoundingClientRect().left); });
+      a.addEventListener('pointerleave', () => { lt = setTimeout(leave, 70); });
+      a.addEventListener('focus', () => { clearTimeout(lt); enter(a); });
+      a.addEventListener('blur', () => { lt = setTimeout(leave, 70); });
+    });
+  }
+}
+
+/* ------------------------------------------------------------------ *
  * "bid small win big," along the wave
  * ------------------------------------------------------------------ */
 const waveText = $('#wave-text');
@@ -773,10 +936,11 @@ rw.append(receipt);
  * Boot
  * ------------------------------------------------------------------ */
 layout();
-glitchWord($('#word'));
+glitchWord($('#word'), { min: 6, max: 13, burstEvery: 5 });
 glitchWord($('#foot-word'), { min: 2.4, max: 5.5, burstEvery: 5 });
 bars.forEach((b, j) => b.setAttribute('aria-selected', j === 0));
 if (document.fonts) document.fonts.ready.then(initWave); else initWave();
+rig.attach(0);
 startLoop();
 
 // warm the cache for everything the hero will need next, once the page is idle

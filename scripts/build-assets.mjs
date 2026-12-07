@@ -30,7 +30,14 @@ await job('hero/cloud-puff.png', 'cloud-puff.webp', trim(900), 78);
 await job('hero/cloud-torn-a.png', 'cloud-torn-a.webp', trim(920), 78);
 await job('hero/cloud-torn-b.png', 'cloud-torn-b.webp', trim(660), 62);
 await job('hero/starburst.png', 'starburst.webp', trim(640), 66);
-await job('hero/price-tag.png', 'price-tag.webp', trim(320), 82);
+// MRP tag: the source has a baked-in twine; cut it off above the eyelet row so the page can tie a live thread to the tag
+// (at 320px wide the tag's top edge sits at y≈146; the eyelet ends up at ~(71,17) in the 243x290 result)
+await job('hero/price-tag.png', 'tag-body.webp', async (s) => {
+  const { data, info } = await (await trim(320)(s)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let y = 0; y < Math.min(146, info.height); y++) for (let x = 0; x < info.width; x++) data[(y * info.width + x) * 4 + 3] = 0;
+  const cut = await sharp(data, { raw: info }).png().toBuffer();
+  return sharp(cut).trim({ threshold: 1 });
+}, 82);
 
 // ZOOP letters (keep their 16px transparent padding so geometry matches Figma)
 for (const f of await readdir(path.join(SRC, 'letters'))) {
