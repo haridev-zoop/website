@@ -177,8 +177,8 @@ function paintSky(mood) {
   const x = d.left + d.width / 2 - s.left, y = d.top + d.height * 0.36 - s.top;
   const r = Math.hypot(Math.max(x, s.width - x), Math.max(y, s.height - y));
   layer.animate(
-    [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)` }],
-    { duration: 1100, easing: 'cubic-bezier(.65,0,.25,1)' },
+    [{ clipPath: `circle(70px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)` }],
+    { duration: 850, easing: 'cubic-bezier(.12,.75,.25,1)' } /* starts at full speed: the colour answers the click instantly */,
   ).finished.then(done, done);
 }
 
