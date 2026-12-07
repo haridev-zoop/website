@@ -203,7 +203,7 @@ function go(i, user = false) {
   if (!next.src) next.src = p.src;
   next.decode ? next.decode().then(show, show) : show();
 
-  burst.classList.remove('is-pop'); void burst.offsetWidth; burst.classList.add('is-pop');
+  burst.classList.remove('is-on');
   setText('lot', p.lot);
   setText('name', p.name);
   setText('mrp', inr(p.mrp));
@@ -273,6 +273,7 @@ function slam(stamp, onHit) {
   const hit = () => {
     lotcard.dataset.stamp = stamp;
     lotcard.classList.add('is-sold');
+    burst.classList.remove('is-on'); void burst.offsetWidth; burst.classList.add('is-on');
     onHit && onHit();
   };
   if (reduce) { hit(); return; }
@@ -310,7 +311,6 @@ function slam(stamp, onHit) {
       { duration: 520, easing: 'cubic-bezier(.2,.6,.3,1)' },
     );
     $('.phone', device).animate([{ scale: '1 1' }, { scale: '1.03 .95' }, { scale: '1 1' }], { duration: 260, easing: 'ease-out' });
-    burst.classList.remove('is-pop'); void burst.offsetWidth; burst.classList.add('is-pop');
   }, HIT);
 }
 

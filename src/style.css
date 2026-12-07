@@ -264,8 +264,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   -webkit-mask-mode: alpha; mask-mode: alpha;
   background: var(--sky-mid); transition: background .9s ease;
 }
-.burst.is-pop { animation: burst .7s var(--spring); }
-@keyframes burst { 0% { scale: .7; rotate: -50deg; } 100% { scale: 1; rotate: -27.62deg; } }
+.burst { opacity: 0; scale: .3; }
+.burst.is-on { opacity: 1; scale: 1; animation: burst .55s var(--spring) both; } /* only ever appears when the gavel lands */
+@keyframes burst { 0% { opacity: 1; scale: .25; rotate: -70deg; } 55% { scale: 1.12; } 100% { opacity: 1; scale: 1; rotate: -27.62deg; } }
 
 .tag { position: absolute; left: calc(-33.6px - 113px); top: calc(163px - 96.4px); width: 226px; height: 192.8px; pointer-events: none; }
 [data-layout='m'] .tag { left: calc(-6px - 113px); top: calc(150px - 96.4px); scale: .82; }
