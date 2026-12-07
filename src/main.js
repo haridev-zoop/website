@@ -201,6 +201,7 @@ function go(i, user = false) {
     }
     next.classList.remove('is-off');
     next.classList.add('is-on');
+    if (idx === i) rig.reveal();
   };
   if (!next.src) next.src = p.src;
   next.decode ? next.decode().then(show, show) : show();
@@ -285,7 +286,7 @@ const TAG_MID = [25.8, 63.5];                      // tag centre relative to its
 const rig = (() => {
   const x = new Float32Array(RN), y = new Float32Array(RN), px = new Float32Array(RN), py = new Float32Array(RN);
   const A = { x: 0, y: 0 }, E = { x: 0, y: 0 };
-  let t = 0, fresh = true, hideT = 0, started = false;
+  let t = 0, fresh = true;
   const chip = $('.pill-lot');
   const anchor = () => {
     const dr = device.getBoundingClientRect(), pr = chip.getBoundingClientRect(), k = dr.width / device.offsetWidth || 1;
@@ -309,13 +310,9 @@ const rig = (() => {
     for (let i = 0; i < RN; i++) { const f = i / (RN - 1); x[i] = px[i] = A.x + (E.x - A.x) * f; y[i] = py[i] = A.y + (E.y - A.y) * f; }
   };
   return {
-    attach() {
-      device.classList.remove('is-rig');
-      clearTimeout(hideT);
-      fresh = true;
-      hideT = setTimeout(() => { place(); fresh = false; device.classList.add('is-rig'); }, started ? 560 : 0);
-      started = true;
-    },
+    // the tag leaves with the old lot and arrives in the same frame as the new one (reveal is called from go's show)
+    attach() { device.classList.remove('is-rig'); fresh = true; },
+    reveal() { place(); fresh = false; device.classList.add('no-t'); device.classList.remove('is-rig'); void device.offsetWidth; device.classList.remove('no-t'); device.classList.add('is-rig'); },
     step(dt) {
       if (fresh) return;
       dt = Math.min(dt / 1000, 1 / 30); t += dt;
@@ -912,6 +909,7 @@ glitchWord($('#word'), { min: 6, max: 13, burstEvery: 5 });
 bars.forEach((b, j) => b.setAttribute('aria-selected', j === 0));
 if (document.fonts) document.fonts.ready.then(initWave); else initWave();
 rig.attach(0);
+rig.reveal();
 startLoop();
 
 // warm the cache for everything the hero will need next, once the page is idle

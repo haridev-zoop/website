@@ -264,13 +264,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @keyframes burst { 0% { opacity: 1; scale: .25; rotate: -70deg; } 55% { scale: 1.12; } 100% { opacity: 1; scale: 1; rotate: -27.62deg; } }
 
 /* MRP tag: a thread from the lot to the tag's eyelet, both driven by the wind rig in main.js */
-.thread { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .35s; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .18)); }
+.thread { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .12s; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .18)); }
 .thread path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .thread__base { stroke: #c9b583; stroke-width: 2.6; }
 .thread__twist { stroke: #fff4d6; stroke-width: 1.3; stroke-dasharray: 1.6 2.3; }
 .thread__knot { fill: #e8dcb6; }
-.tag { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transform-origin: 0 0; opacity: 0; transition: opacity .35s; will-change: translate, rotate; filter: drop-shadow(0 9px 9px rgba(0, 0, 0, .2)); }
+.tag { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transform-origin: 0 0; opacity: 0; transition: opacity .12s; will-change: translate, rotate; filter: drop-shadow(0 9px 9px rgba(0, 0, 0, .2)); }
 .device.is-rig .thread, .device.is-rig .tag { opacity: 1; }
+.device.no-t .thread, .device.no-t .tag { transition: none; }
 .tag img { position: absolute; left: -34.5px; top: -9px; width: 120.5px; height: 145px; max-width: none; }
 .tag__txt {
   position: absolute; left: 25px; top: 74px; translate: -50% -50%; rotate: -112deg; /* the board is cut ~22deg off plumb: the type runs along its long edges */
@@ -381,7 +382,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)); filter: blur(.6px); opacity: .8; pointer-events: none;
 }
 .puck .ico { grid-area: 1 / 1; width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 20, 90, .45)); transition: opacity .2s, scale .35s var(--pop); }
+  filter: drop-shadow(0 1px 1.5px rgba(0, 20, 90, .45)); transition: opacity .12s, scale .35s var(--pop); }
 .puck .ico-check { opacity: 0; scale: .4; }
 .swipe.is-done .puck { background: rgba(255, 255, 255, .94); color: #ff4a00; }
 .swipe.is-done .ico-arrow { opacity: 0; scale: .4; }
