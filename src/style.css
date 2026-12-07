@@ -359,6 +359,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---- wave marquee ---- */
 .wave { position: absolute; left: 0; top: 881px; width: 1440px; height: 100px; z-index: 6; overflow: visible; pointer-events: none; }
 [data-layout='m'] .wave { left: -330px; top: 628px; }
+.wave__edge { fill: #fff; }
 .wave text { font: 600 italic 21px var(--sans); fill: var(--wave-ink); transition: fill .6s; }
 
 .torn {
@@ -366,7 +367,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   position: absolute; left: 50%; width: var(--tw); height: calc(var(--tw) / 2.046);
   top: calc(var(--u) * 948px - var(--tw) * .062); translate: -50% 0; rotate: -1.12deg; z-index: 2; pointer-events: none;
 }
-[data-layout='m'] .hero > .torn { --tw: max(150vw, calc(var(--u) * 585px)); height: calc(var(--tw) * .562); top: calc(var(--u) * 692px - var(--tw) * .07); }
 
 /* ================= MANIFESTO ================= */
 .manifesto { position: relative; z-index: 3; background: #fff; padding: clamp(40px, 7vw, 110px) 20px clamp(90px, 11vw, 170px); }
