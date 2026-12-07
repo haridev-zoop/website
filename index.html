@@ -32,21 +32,14 @@
   <!-- ============ NAV ============ -->
   <header class="nav" id="nav">
     <a class="nav__logo" href="#main" aria-label="Zoop home">
-      <span class="nav__word" id="nav-word" aria-hidden="true">
-        <span class="glyph" data-set="z" data-cur="2"><img src="img/l-z-2-pixel.webp" width="222" height="308" alt="" /><i></i><i></i></span>
-        <span class="glyph" data-set="o" data-cur="3"><img src="img/l-o-3-chrome.webp" width="256" height="318" alt="" /><i></i><i></i></span>
-        <span class="glyph" data-set="o" data-cur="1"><img src="img/l-o-1-puffy.webp" width="246" height="298" alt="" /><i></i><i></i></span>
-        <span class="glyph" data-set="p" data-cur="3"><img src="img/l-p-3-basketball.webp" width="242" height="329" alt="" /><i></i><i></i></span>
-      </span>
+      <svg viewBox="0 0 68.1053 18.3953" width="80" height="22" aria-hidden="true"><use href="#logo" /></svg>
     </a>
-    <span class="nav__live"><i aria-hidden="true"></i><b>LIVE</b><span class="nav__count"><span data-live>2,431</span><span class="nav__muted"> bidding</span></span></span>
     <nav class="nav__links" aria-label="Main">
       <a href="#careers" style="--pop:#ff2f92;--ink:#fff;--tilt:-4deg">Careers<em aria-hidden="true">hiring!</em></a>
       <a href="#protection" style="--pop:#d2ff3c;--ink:#0b1220;--tilt:3deg">Buyer protection</a>
     </nav>
     <a class="nav__cta" href="#download">
       <span>Get the app</span>
-      <i aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#arrow" /></svg></i>
       <svg class="nav__free" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 2l9 17 18-9-2 20 20 3-13 15 13 15-20 3 2 20-18-9-9 17-9-17-18 9 2-20-20-3 13-15L5 33l20-3-2-20 18 9z" /><text x="50" y="57" text-anchor="middle">FREE</text></svg>
     </a>
   </header>
@@ -107,7 +100,7 @@
                 <span class="pill-live"><i></i>Live</span>
                 <span class="pill-demo">Demo lot</span>
               </div>
-              <div class="lotcard" id="lotcard">
+              <div class="lotcard" data-stamp="SOLD" id="lotcard">
                 <span class="pill-lot">Lot <b data-f="lot">3</b></span>
                 <button class="tap tap--prev" type="button" aria-label="Previous lot"></button>
                 <button class="tap tap--next" type="button" aria-label="Next lot"></button>
@@ -123,7 +116,7 @@
             </div>
           </div>
 
-          <img class="burst" src="img/starburst.webp" width="728" height="483" alt="" decoding="async" />
+          <span class="burst" aria-hidden="true"></span>
 
           <div class="tag" aria-hidden="true">
             <img src="img/price-tag.webp" width="320" height="436" alt="" decoding="async" />
@@ -132,6 +125,8 @@
 
           <div class="products" id="products"></div>
 
+          <span class="impact" aria-hidden="true"><svg viewBox="-50 -50 100 100"><g class="impact__rays"><path d="M0-20V-46M14-14l18-18M20 0h26M14 14l18 18M0 20v26M-14 14l-18 18M-20 0h-26M-14-14l-18-18" /></g><circle r="16" /></svg></span>
+          <img class="hammer" src="img/hammer.webp" width="319" height="315" alt="" decoding="async" />
           <div class="swipe" id="swipe">
             <span class="swipe__heat" aria-hidden="true"><i></i></span>
             <span class="swipe__label"><span class="swipe__text">Swipe to bid ₹<span data-f="bid">540</span></span></span>

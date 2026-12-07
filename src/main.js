@@ -241,10 +241,10 @@ function tick(t) {
     setText('cur', inr(cur));
     setText('bid', inr(cur + 20));
   }
-  if (k >= 1 && !lotcard.classList.contains('is-sold')) {
-    lotcard.classList.add('is-sold');
+  if (k >= 1 && !paused.has('sold')) {
     paused.add('sold');
-    setTimeout(() => { paused.delete('sold'); go(idx + 1); }, 750);
+    slam('SOLD');
+    setTimeout(() => { paused.delete('sold'); go(idx + 1); }, reduce ? 900 : 1750);
   }
 }
 const startLoop = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
@@ -261,6 +261,58 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') go(idx + 1, true);
   if (e.key === 'ArrowLeft') go(idx - 1, true);
 });
+
+/* ------------------------------------------------------------------ *
+ * The gavel. Flies in, winds up, comes down on the lot: the phone takes
+ * the hit, the stamp lands, then it swings back out.
+ * ------------------------------------------------------------------ */
+const hammer = $('.hammer');
+const impact = $('.impact svg');
+const HIT = 600; // ms from start to contact
+function slam(stamp, onHit) {
+  const hit = () => {
+    lotcard.dataset.stamp = stamp;
+    lotcard.classList.add('is-sold');
+    onHit && onHit();
+  };
+  if (reduce) { hit(); return; }
+  hammer.getAnimations().forEach((a) => a.cancel());
+  hammer.animate(
+    [
+      { opacity: 0, translate: '-260px -230px', rotate: '-75deg', scale: 0.55, easing: 'cubic-bezier(.2,.8,.3,1.15)' },
+      { opacity: 1, translate: '0 0', rotate: '-14deg', scale: 1, offset: 0.24, easing: 'cubic-bezier(.45,0,.55,1)' },
+      { opacity: 1, translate: '-6px -10px', rotate: '-34deg', scale: 1.04, offset: 0.36, easing: 'cubic-bezier(.7,0,.95,.6)' }, // wind-up
+      { opacity: 1, translate: '0 0', rotate: '52deg', scale: 1, offset: HIT / 1500, easing: 'cubic-bezier(.2,.9,.3,1)' }, // contact
+      { opacity: 1, translate: '0 -4px', rotate: '30deg', scale: 1, offset: 0.48, easing: 'cubic-bezier(.5,0,.6,1)' }, // rebound
+      { opacity: 1, translate: '0 0', rotate: '50deg', scale: 1, offset: 0.56 },
+      { opacity: 1, translate: '0 0', rotate: '48deg', scale: 1, offset: 0.78, easing: 'cubic-bezier(.5,0,.9,.5)' },
+      { opacity: 0, translate: '-220px -260px', rotate: '-50deg', scale: 0.7 },
+    ],
+    { duration: 1500, fill: 'none' },
+  );
+  setTimeout(() => {
+    hit();
+    buzz([45, 30, 90]);
+    impact.animate(
+      [{ opacity: 1, scale: 0.35 }, { opacity: 1, scale: 1, offset: 0.35 }, { opacity: 0, scale: 1.5 }],
+      { duration: 480, easing: 'cubic-bezier(.15,.7,.3,1)' },
+    );
+    device.animate(
+      [
+        { translate: '0 0', rotate: '0deg' },
+        { translate: '-9px 7px', rotate: '-2.2deg' },
+        { translate: '8px -5px', rotate: '1.8deg' },
+        { translate: '-6px 3px', rotate: '-1.1deg' },
+        { translate: '4px -2px', rotate: '.6deg' },
+        { translate: '-2px 1px', rotate: '-.2deg' },
+        { translate: '0 0', rotate: '0deg' },
+      ],
+      { duration: 520, easing: 'cubic-bezier(.2,.6,.3,1)' },
+    );
+    $('.phone', device).animate([{ scale: '1 1' }, { scale: '1.03 .95' }, { scale: '1 1' }], { duration: 260, easing: 'ease-out' });
+    burst.classList.remove('is-pop'); void burst.offsetWidth; burst.classList.add('is-pop');
+  }, HIT);
+}
 
 /* ------------------------------------------------------------------ *
  * Swipe to bid — a liquid-glass puck on a spring. It sticks for the
@@ -461,11 +513,8 @@ function commit() {
       [{ opacity: 1, transform: 'scale(.9)', borderWidth: '4px' }, { opacity: 0, transform: 'scale(2.3)', borderWidth: '1px' }],
       { duration: 620, easing: 'cubic-bezier(.15,.7,.3,1)' },
     );
-    $('.phone', device).animate(
-      [{ translate: '0 0' }, { translate: '-3px 1px' }, { translate: '4px -1px' }, { translate: '-3px 0' }, { translate: '2px 1px' }, { translate: '0 0' }],
-      { duration: 340, easing: 'ease-out' },
-    );
   }
+  slam('YOURS!');
   setTimeout(() => {
     swipe.classList.remove('is-done');
     spring(380, 0.42); // wobble home
@@ -476,7 +525,7 @@ function commit() {
     paused.delete('bid');
     go(idx + 1, true);
     wake();
-  }, 1500);
+  }, reduce ? 1500 : 2300);
   wake();
 }
 
@@ -726,18 +775,6 @@ rw.append(receipt);
 layout();
 glitchWord($('#word'));
 glitchWord($('#foot-word'), { min: 2.4, max: 5.5, burstEvery: 5 });
-glitchWord($('#nav-word'), { min: 3, max: 7.5, burstEvery: 6 });
-// demo "people bidding" count in the nav: drifts a little, never jumps
-{
-  const el = $('[data-live]');
-  let n = 2431;
-  if (el && !reduce) setInterval(() => {
-    if (document.hidden) return;
-    n = Math.max(1800, n + Math.round(rand(-9, 14)));
-    el.textContent = inr(n);
-    el.classList.remove('is-tick'); void el.offsetWidth; el.classList.add('is-tick');
-  }, 2200);
-}
 bars.forEach((b, j) => b.setAttribute('aria-selected', j === 0));
 if (document.fonts) document.fonts.ready.then(initWave); else initWave();
 startLoop();
