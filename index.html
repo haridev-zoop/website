@@ -17,8 +17,10 @@
   <!-- Sets the stage scale before first paint so there is zero layout shift. -->
   <script>
     (function () {
-      var d = document.documentElement, w = innerWidth, h = innerHeight, m = w < 900 || w / h < 0.8;
-      var u = m ? Math.min(w / 390, 1.45) : Math.max(Math.min(w / 1440, h / 980), (w / 1440) * 0.72);
+      var d = document.documentElement, w = innerWidth, h = innerHeight, m = w < 760;
+      // scale only a little; the stage reflows to the screen width instead (see --ex in the CSS)
+      var c = function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); };
+      var u = m ? c(w / 390, 0.82, 1.12) : c(Math.min(w / 1440, h / 900), 0.76, 1.2);
       d.style.setProperty('--u', u.toFixed(4));
       d.dataset.layout = m ? 'm' : 'd';
     })();
@@ -149,8 +151,8 @@
       <p class="manifesto__text reveal">
         The <span class="hl">brands</span> you keep
         <img class="inl inl-mega" src="img/megaphone.webp" width="220" height="207" alt="" loading="lazy" decoding="async" />
-        screenshotting auctioned <em class="live">LIVE</em> every night&ensp;Watch free, bid with a
-        <span class="mini-swipe" aria-hidden="true"><i><svg viewBox="0 0 24 24"><use href="#arrow" /></svg></i>swipe</span><span class="sr-only">swipe</span>
+        screenshotting auctioned<br class="br-d" /> <em class="live">LIVE</em> every night&ensp;Watch free, bid with a
+        <span class="mini-swipe" aria-hidden="true"><span class="mini-swipe__heat"></span><b>swipe</b><canvas></canvas><i><svg viewBox="0 0 24 24"><use href="#arrow" /></svg></i></span><span class="sr-only">swipe</span><br class="br-d" />
         and take home the one
         <img class="inl inl-shoe" src="img/p-sneaker.webp" width="620" height="249" alt="" loading="lazy" decoding="async" />
         you wanted

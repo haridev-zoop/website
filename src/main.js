@@ -14,11 +14,12 @@ root.classList.add('js');
 let lastW = innerWidth;
 function layout() {
   const w = innerWidth, h = innerHeight;
-  const m = w < 900 || w / h < 0.8;
+  const m = w < 760;
   // on phones, ignore height-only resizes (URL bar show/hide) so nothing jumps
   if (m && w === lastW && root.dataset.layout === 'm') return;
   lastW = w;
-  const u = m ? Math.min(w / 390, 1.45) : Math.max(Math.min(w / 1440, h / 980), (w / 1440) * 0.72);
+  const c = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const u = m ? c(w / 390, 0.82, 1.12) : c(Math.min(w / 1440, h / 900), 0.76, 1.2); // keep in step with index.html
   root.style.setProperty('--u', u.toFixed(4));
   root.dataset.layout = m ? 'm' : 'd';
 }
@@ -274,13 +275,10 @@ const swipeText = $('.swipe__text', swipe);
 const heatBar = $('.swipe__heat i', swipe);
 const ring = $('.swipe__ring', swipe);
 const fireCv = $('.swipe__fire', swipe);
-const fx = fireCv.getContext('2d');
-const FX_L = 20, FX_T = 110; // canvas overhang (css px) left / top of the track
 
 const STICK = 22; // px of drag before the glass lets go
 const S = { x: 0, v: 0, target: 0, k: 900, c: 45, heat: 0, stretch: 1, held: false, busy: false, auto: null, tick: 0, raf: 0, last: 0 };
 let drag = null;
-const parts = [];
 
 const knobMax = () => swipe.offsetWidth - knob.offsetWidth - 2 * knob.offsetLeft;
 const spring = (k, zeta) => { S.k = k; S.c = 2 * Math.sqrt(k) * zeta; };
@@ -302,61 +300,70 @@ const SPR = reduce ? null : {
   ember: sprite([[0, 'rgba(255,250,210,1)'], [0.35, 'rgba(255,190,60,.9)'], [1, 'rgba(255,90,0,0)']], 8),
 };
 
-let fxScale = 0;
-function sizeFire() {
-  const s = swipe.getBoundingClientRect().width / swipe.offsetWidth || 1;
-  const r = Math.min(2, devicePixelRatio || 1) * s;
-  if (r === fxScale) return;
-  fxScale = r;
-  fireCv.width = Math.round(fireCv.offsetWidth * r);
-  fireCv.height = Math.round(fireCv.offsetHeight * r);
+/* A fire layer: a canvas that overhangs its host by (padL, padT) css px.
+ * Particles live in the host's own coordinates; `m` scales flame size. */
+function makeFire(cv, host, padL, padT, m = 1) {
+  const fx = cv.getContext('2d');
+  const parts = [];
+  let k = 0;
+  return {
+    parts,
+    size() {
+      const s = host.getBoundingClientRect().width / host.offsetWidth || 1;
+      const r = Math.min(2, devicePixelRatio || 1) * s;
+      if (r === k && cv.width) return;
+      k = r;
+      cv.width = Math.round(cv.offsetWidth * r);
+      cv.height = Math.round(cv.offsetHeight * r);
+    },
+    spawn(x, y, kind, heat, vx0 = 0) {
+      if (!SPR || parts.length > 900) return;
+      const ember = kind === 'ember';
+      parts.push({
+        x, y, kind,
+        vx: vx0 + rand(-26, 26) * (ember ? 2.4 : 1) * m,
+        vy: -rand(50, 120) * (0.6 + heat) * (ember ? 1.5 : 1) * m,
+        life: 0, max: ember ? rand(0.6, 1.1) : rand(0.3, 0.55) * (0.8 + heat * 0.5),
+        size: (ember ? rand(1.4, 3) : rand(6, 12) * (0.6 + heat * 0.8)) * m,
+        seed: Math.random() * 6.28,
+      });
+    },
+    draw(dt) {
+      fx.setTransform(1, 0, 0, 1, 0, 0);
+      fx.clearRect(0, 0, cv.width, cv.height);
+      if (!parts.length) return;
+      fx.setTransform(k, 0, 0, k, padL * k, padT * k);
+      fx.globalCompositeOperation = 'lighter';
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.life += dt;
+        const t = p.life / p.max;
+        if (t >= 1) { parts.splice(i, 1); continue; }
+        p.vy -= 160 * m * dt; // buoyancy
+        p.vx *= 1 - 2.2 * dt;
+        p.x += (p.vx + Math.sin(p.seed + p.life * 14) * 18 * m) * dt;
+        p.y += p.vy * dt;
+        if (p.kind === 'ember') {
+          const r = p.size * (1 - t * 0.5);
+          fx.globalAlpha = (1 - t) * (0.6 + 0.4 * Math.sin(p.seed + p.life * 40));
+          fx.drawImage(SPR.ember, p.x - r * 3, p.y - r * 3, r * 6, r * 6);
+          continue;
+        }
+        const spr = t < 0.22 ? SPR.core : t < 0.55 ? SPR.hot : SPR.flame;
+        const r = p.size * (t < 0.2 ? 0.6 + t * 2 : 1 - (t - 0.2) * 0.85);
+        const body = r * 2.6; // soft body: neighbours melt into one flame
+        fx.globalAlpha = (1 - t) * 0.22;
+        fx.drawImage(SPR.flame, p.x - body, p.y - body * 1.3, body * 2, body * 2.6);
+        fx.globalAlpha = Math.min(0.7, (1 - t) * 1.1);
+        fx.drawImage(spr, p.x - r, p.y - r * 1.6, r * 2, r * 3.2); // tall, tapered tongues
+      }
+      fx.globalAlpha = 1;
+      fx.globalCompositeOperation = 'source-over';
+    },
+  };
 }
-
-function spawn(x, y, kind, heat, vx0 = 0) {
-  if (!SPR || parts.length > 900) return;
-  const ember = kind === 'ember';
-  parts.push({
-    x, y, kind,
-    vx: vx0 + rand(-26, 26) * (ember ? 2.4 : 1),
-    vy: -rand(50, 120) * (0.6 + heat) * (ember ? 1.5 : 1),
-    life: 0, max: ember ? rand(0.6, 1.1) : rand(0.3, 0.55) * (0.8 + heat * 0.5),
-    size: ember ? rand(1.4, 3) : rand(6, 12) * (0.6 + heat * 0.8),
-    seed: Math.random() * 6.28,
-  });
-}
-
-function drawFire(dt) {
-  fx.setTransform(1, 0, 0, 1, 0, 0);
-  fx.clearRect(0, 0, fireCv.width, fireCv.height);
-  if (!parts.length) return;
-  fx.setTransform(fxScale, 0, 0, fxScale, FX_L * fxScale, FX_T * fxScale);
-  fx.globalCompositeOperation = 'lighter';
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const p = parts[i];
-    p.life += dt;
-    const t = p.life / p.max;
-    if (t >= 1) { parts.splice(i, 1); continue; }
-    p.vy -= 160 * dt; // buoyancy
-    p.vx *= 1 - 2.2 * dt;
-    p.x += (p.vx + Math.sin(p.seed + p.life * 14) * 18) * dt;
-    p.y += p.vy * dt;
-    if (p.kind === 'ember') {
-      const r = p.size * (1 - t * 0.5);
-      fx.globalAlpha = (1 - t) * (0.6 + 0.4 * Math.sin(p.seed + p.life * 40));
-      fx.drawImage(SPR.ember, p.x - r * 3, p.y - r * 3, r * 6, r * 6);
-      continue;
-    }
-    const spr = t < 0.22 ? SPR.core : t < 0.55 ? SPR.hot : SPR.flame;
-    const r = p.size * (t < 0.2 ? 0.6 + t * 2 : 1 - (t - 0.2) * 0.85);
-    const body = r * 2.6; // soft body: neighbours melt into one flame
-    fx.globalAlpha = (1 - t) * 0.22;
-    fx.drawImage(SPR.flame, p.x - body, p.y - body * 1.3, body * 2, body * 2.6);
-    fx.globalAlpha = Math.min(0.7, (1 - t) * 1.1);
-    fx.drawImage(spr, p.x - r, p.y - r * 1.6, r * 2, r * 3.2); // tall, tapered tongues
-  }
-  fx.globalAlpha = 1;
-  fx.globalCompositeOperation = 'source-over';
-}
+const fire = makeFire(fireCv, swipe, 20, 110);
+const spawn = fire.spawn;
 
 function render(dt) {
   const max = knobMax(), R = knob.offsetWidth / 2, x0 = knob.offsetLeft;
@@ -417,8 +424,8 @@ function frame(now) {
   }
   if (!S.held) S.stretch += (1 - S.stretch) * Math.min(1, dt * 18);
   render(dt);
-  drawFire(dt);
-  const settled = !S.held && !S.auto && !S.busy && Math.abs(S.target - S.x) < 0.3 && Math.abs(S.v) < 4 && S.heat < 0.01 && !parts.length;
+  fire.draw(dt);
+  const settled = !S.held && !S.auto && !S.busy && Math.abs(S.target - S.x) < 0.3 && Math.abs(S.v) < 4 && S.heat < 0.01 && !fire.parts.length;
   if (settled) {
     S.raf = 0; S.x = S.target; S.v = 0; S.heat = 0;
     render(0);
@@ -429,7 +436,7 @@ function frame(now) {
 }
 function wake() {
   swipe.classList.add('is-live');
-  sizeFire();
+  fire.size();
   if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(frame); }
 }
 
@@ -521,6 +528,73 @@ knob.addEventListener('pointerup', endDrag);
 knob.addEventListener('pointercancel', endDrag);
 knob.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoBid(); } });
 knob.addEventListener('click', (e) => { if (e.detail === 0) autoBid(); }); // keyboard-initiated click
+
+/* ------------------------------------------------------------------ *
+ * The little "swipe" pill in the manifesto bids on its own, fire and all
+ * ------------------------------------------------------------------ */
+const mini = $('.mini-swipe');
+if (mini && SPR) {
+  const mPuck = $('i', mini), mText = $('b', mini), mHeat = $('.mini-swipe__heat', mini);
+  const mf = makeFire($('canvas', mini), mini, 0, 0, 1);
+  const M = { phase: 'idle', t: 0, x: 0, v: 0, heat: 0, raf: 0, last: 0, wait: 1.2, seen: false };
+  let mPad = 0, mOverL = 0, mOverT = 0;
+  const geo = () => {
+    const cs = getComputedStyle($('canvas', mini));
+    mOverL = -parseFloat(cs.left); mOverT = -parseFloat(cs.top);
+    mPad = mPuck.offsetLeft;
+  };
+  const span = () => mini.offsetWidth - mPuck.offsetWidth - 2 * mPad;
+  function mFrame(now) {
+    const dt = Math.min(0.033, (now - M.last) / 1000 || 0.016);
+    M.last = now;
+    const max = span(), R = mPuck.offsetWidth / 2, m = R / 29;
+    M.t += dt;
+    if (M.phase === 'idle' && M.t > M.wait) { M.phase = 'run'; M.t = 0; }
+    if (M.phase === 'run') {
+      const p = Math.min(1, M.t / 0.95);
+      M.x = max * Math.pow(p, 2.1); // pushes harder as it goes
+      if (p === 1) {
+        M.phase = 'hold'; M.t = 0;
+        const cy = mPuck.offsetTop + R;
+        for (let i = 0; i < 22; i++) mf.spawn(mOverL + rand(R * 2, mini.offsetWidth - R * 0.6), mOverT + cy - rand(0, R * 0.5), 'flame', 0.45, rand(-20, 20));
+        for (let i = 0; i < 10; i++) mf.spawn(mOverL + max + R * 1.6, mOverT + cy, 'ember', 1.2, rand(-120, 90) * m);
+      }
+    } else if (M.phase === 'hold' && M.t > 0.55) { M.phase = 'back'; M.t = 0; M.v = 0; }
+    else if (M.phase === 'back') { // wobbly spring home
+      M.v += (-380 * M.x - 2 * Math.sqrt(380) * 0.42 * M.v) * dt;
+      M.x += M.v * dt;
+      if (Math.abs(M.x) < 0.3 && Math.abs(M.v) < 5) { M.x = 0; M.phase = 'idle'; M.t = 0; M.wait = 2.6; }
+    }
+    const want = M.phase === 'run' ? M.x / max : M.phase === 'hold' ? 1 : 0;
+    M.heat += (want - M.heat) * Math.min(1, dt * (want > M.heat ? 10 : 3));
+    const h = M.heat;
+    if (M.phase === 'run' && h > 0.04) {
+      const cx = mOverL + mPad + M.x + R, cy = mOverT + mPuck.offsetTop + R;
+      const n = h * 150 * dt;
+      for (let i = 0; i < n || Math.random() < n - i; i++) {
+        const back = Math.pow(Math.random(), 1.8) * Math.min(M.x + R * 0.4, R * (1 + h * 4));
+        mf.spawn(cx - R * 0.5 - back, cy + rand(-R * 0.7, R * 0.3), 'flame', h * 0.9);
+      }
+      if (Math.random() < h * dt * 14) mf.spawn(cx - R * 0.4, cy, 'ember', h);
+    }
+    const amp = Math.pow(Math.max(0, h - 0.1), 1.4) * 2.6 * m;
+    const g = 1 + h * 0.26;
+    mPuck.style.transform = `translate(${M.x + (amp ? rand(-amp, amp) : 0)}px, ${amp ? rand(-amp, amp) * 0.8 : 0}px) rotate(${amp ? rand(-amp, amp) * 1.6 : 0}deg) scale(${g})`;
+    mPuck.style.setProperty('--heat', h.toFixed(3));
+    mHeat.style.transform = `scaleX(${((mPad + M.x + R * 2.2) / mini.offsetWidth).toFixed(4)})`;
+    mHeat.style.opacity = Math.min(1, h * 1.8).toFixed(3);
+    mText.style.opacity = String(Math.max(0, 1 - (M.x / max) * 1.5));
+    mini.classList.toggle('is-hot', M.phase === 'hold');
+    mf.draw(dt);
+    M.raf = M.seen ? requestAnimationFrame(mFrame) : 0;
+  }
+  const mStart = () => { if (!M.raf) { geo(); mf.size(); M.last = performance.now(); M.raf = requestAnimationFrame(mFrame); } };
+  new IntersectionObserver(([e]) => { M.seen = e.isIntersecting; if (M.seen) mStart(); }).observe(mini);
+  const poke = () => { if (M.phase === 'idle') M.t = M.wait; };
+  mini.addEventListener('pointerenter', poke);
+  mini.addEventListener('click', poke);
+  addEventListener('resize', () => { geo(); mf.size(); });
+}
 
 /* ------------------------------------------------------------------ *
  * "bid small win big," along the wave

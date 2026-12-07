@@ -3,7 +3,7 @@
   IDEA    a scrapbook collage: torn paper sky, cut-out clouds, die-cut stickers, tickets & receipts
   PICTURE the phone on a cobalt grid sky; each lot recolours the whole sky from the phone outward
   TYPE    Gasoek One for shouting, Geist for talking, Inter for the app UI
-  LAYOUT  hero is a fixed 1440×1000 (desktop) / 390×760 (mobile) stage, scaled by --u; the rest is fluid
+  LAYOUT  hero is a 1440×1000 (desktop) / 390×760 (mobile) stage, scaled only a little by --u; edge pieces follow the screen edges via --ex; the rest is fluid
 */
 
 @font-face { font-family: 'Inter'; src: url('/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -92,20 +92,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .stage {
   position: absolute; z-index: 3; left: 50%; top: 0; width: 1440px; height: 1000px;
   transform: translateX(-50%) scale(var(--u)); transform-origin: 50% 0;
+  /* design px between the stage edge and the screen edge (negative when the screen is narrower) */
+  --ex: calc((100vw / var(--u) - 1440px) / 2);
 }
-[data-layout='m'] .stage { width: 390px; height: 760px; }
+[data-layout='m'] .stage { width: 390px; height: 760px; --ex: calc((100vw / var(--u) - 390px) / 2); }
 
 /* ---- clouds ---- */
-.cloud { position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); width: calc(var(--w) * 1px); z-index: 1; will-change: transform; }
+.cloud { position: absolute; left: calc(var(--x) * 1px + var(--side, 0) * var(--ex) * var(--pull, .75)); top: calc(var(--y) * 1px); width: calc(var(--w) * 1px); z-index: 1; will-change: transform; }
 .cloud img { width: 100%; height: auto; filter: var(--puff); transition: filter .9s ease; animation: drift var(--dur, 26s) ease-in-out var(--del, 0s) infinite alternate; }
 .c-b img, .c-c img { filter: var(--cloud) drop-shadow(0 23px 29px rgba(0, 0, 0, .21)); }
-.c-a { --x: -118.3; --y: 280.4; --w: 474.6; --dur: 24s; }
-.c-b { --x: 251.9;  --y: 526.3; --w: 377.7; --dur: 30s; --del: -8s; }
-.c-c { --x: 813.9;  --y: 436;   --w: 327.7; --dur: 22s; --del: -4s; }
-.c-d { --x: 1036.5; --y: 602.4; --w: 553.9; --dur: 28s; --del: -12s; z-index: 3; }
+.c-a { --side: -1; --x: -118.3; --y: 280.4; --w: 474.6; --dur: 24s; }
+.c-b { --side: -.55; --x: 251.9;  --y: 526.3; --w: 377.7; --dur: 30s; --del: -8s; }
+.c-c { --side: .55; --x: 813.9;  --y: 436;   --w: 327.7; --dur: 22s; --del: -4s; }
+.c-d { --side: 1; --x: 1036.5; --y: 602.4; --w: 553.9; --dur: 28s; --del: -12s; z-index: 3; }
 [data-layout='m'] .c-a { --x: -96; --y: 236; --w: 230; }
-[data-layout='m'] .c-b { --x: -44; --y: 520; --w: 190; }
-[data-layout='m'] .c-c { --x: 262; --y: 330; --w: 165; }
+[data-layout='m'] .c-b { --side: -1; --x: -44; --y: 520; --w: 190; }
+[data-layout='m'] .c-c { --side: 1; --x: 262; --y: 330; --w: 165; }
 [data-layout='m'] .c-d { --x: 248; --y: 560; --w: 230; }
 @keyframes drift {
   0%   { transform: translate3d(-14px, 0, 0); }
@@ -163,16 +165,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---- stickers (per mood) ---- */
 .stickers { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .st {
-  position: absolute; left: calc(var(--x) * 1px - var(--s) * .5px); top: calc(var(--y) * 1px - var(--s) * .5px);
+  position: absolute; left: calc(var(--x) * 1px - var(--s) * .5px + var(--side, 0) * var(--ex) * var(--pull, .75)); top: calc(var(--y) * 1px - var(--s) * .5px);
   width: calc(var(--s) * 1px); height: calc(var(--s) * 1px);
   transform: scale(0) rotate(calc(var(--r) - 40deg)); opacity: 0;
   transition: transform .22s ease-in, opacity .18s;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .22));
 }
-.st-1 { --x: 215;  --y: 175; --s: 84; }
-.st-2 { --x: 1150; --y: 566; --s: 64; }
-.st-3 { --x: 140;  --y: 770; --s: 62; }
-.st-b { --x: 1220; --y: 300; --s: 156; }
+.st-1 { --side: -1; --x: 215;  --y: 175; --s: 84; }
+.st-2 { --side: 1; --x: 1150; --y: 566; --s: 64; }
+.st-3 { --side: -1; --x: 140;  --y: 770; --s: 62; }
+.st-b { --side: 1; --x: 1220; --y: 300; --s: 156; }
 [data-layout='m'] .st-1 { --x: 34;  --y: 300; --s: 46; }
 [data-layout='m'] .st-2 { --x: 360; --y: 560; --s: 40; }
 [data-layout='m'] .st-3 { --x: 28;  --y: 470; --s: 36; }
@@ -307,7 +309,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .swipe.is-done .swipe__label { opacity: 1 !important; padding: 0 74px 0 22px; }
 .swipe.is-done .swipe__text { animation: none; background: none; color: #fff; text-shadow: 0 1px 6px rgba(150, 20, 0, .45); }
 
-.swipe__fire { position: absolute; left: -20px; top: -110px; width: calc(100% + 40px); height: calc(100% + 120px); z-index: 2; pointer-events: none; }
+.swipe__fire { -webkit-mask-image: linear-gradient(to top, #000 55%, transparent); mask-image: linear-gradient(to top, #000 55%, transparent); position: absolute; left: -20px; top: -110px; width: calc(100% + 40px); height: calc(100% + 120px); z-index: 2; pointer-events: none; }
 .swipe__ring {
   position: absolute; z-index: 1; right: 7.54px; top: 5.03px; width: 58.67px; height: 58.67px; border-radius: 50%;
   border: 3px solid #ffd45a; opacity: 0; pointer-events: none;
@@ -372,8 +374,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .manifesto { position: relative; z-index: 3; background: #fff; padding: clamp(40px, 7vw, 110px) 20px clamp(90px, 11vw, 170px); }
 .manifesto__text {
   max-width: 23em; margin: 0 auto; text-align: center;
-  font: 500 clamp(27px, 3vw, 42.6px)/1.38 var(--geist); letter-spacing: -.01em; color: #000;
+  font: 500 clamp(24px, 2.6vw, 38px)/1.42 var(--geist); letter-spacing: -.01em; color: #000;
 }
+.br-d { display: none; }
+@media (min-width: 1000px) { .manifesto__text { max-width: none; } .br-d { display: inline; } }
 .hl { color: var(--blue); }
 .live {
   font: 900 italic 1.04em/1 var(--sans); padding-right: .06em;
@@ -385,12 +389,30 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .inl:hover { transform: scale(1.15) rotate(8deg); }
 .mini-swipe {
   position: relative; display: inline-flex; align-items: center; vertical-align: middle; height: 1.27em; margin: -.3em .08em -.2em;
-  padding: 0 .4em 0 1.36em; border-radius: 999px; font-size: .92em; line-height: 1; color: #fff;
+  padding: 0 .4em 0 1.36em; border-radius: 999px; font-size: .92em; line-height: 1; color: #fff; cursor: default;
   background: linear-gradient(106.6deg, #0066ff 17.4%, #1f3fbe 97.5%);
   box-shadow: 0 .14em .17em rgba(0, 85, 255, .28), inset 0 .05em .05em rgba(0, 0, 0, .15), inset 0 -.025em 0 rgba(255, 255, 255, .5);
+  transition: box-shadow .4s;
 }
-.mini-swipe i { position: absolute; left: .14em; top: 50%; width: 1.09em; height: 1.09em; margin-top: -.545em; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--blue); animation: nudge 3.2s var(--pop) infinite; box-shadow: 0 .05em .07em rgba(11, 18, 32, .25); }
-.mini-swipe svg { width: .43em; height: .43em; }
+.mini-swipe.is-hot { box-shadow: 0 .14em .5em rgba(255, 80, 0, .5), inset 0 .05em .05em rgba(0, 0, 0, .12), inset 0 -.025em 0 rgba(255, 255, 255, .5); }
+.mini-swipe b { font: inherit; position: relative; }
+.mini-swipe__heat { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; transform-origin: 0 50%; transform: scaleX(0); opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 40, 0, 0) 0%, rgba(255, 50, 0, .5) 34%, #ff5a00 64%, #ff9a1a 80%, rgba(255, 190, 60, 0) 100%); }
+.mini-swipe canvas { -webkit-mask-image: linear-gradient(to top, #000 55%, transparent); mask-image: linear-gradient(to top, #000 55%, transparent); position: absolute; left: -.4em; top: -1.6em; width: calc(100% + .8em); height: calc(100% + 1.9em); z-index: 2; pointer-events: none; }
+.mini-swipe i {
+  --heat: 0;
+  position: absolute; z-index: 3; left: .14em; top: 50%; width: 1.09em; height: 1.09em; margin-top: -.545em; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; will-change: transform;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .12) 46%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(90% 70% at 50% 108%, rgba(255, 255, 255, .45) 0%, rgba(255, 255, 255, 0) 60%),
+    rgba(255, 255, 255, .16);
+  -webkit-backdrop-filter: blur(3px) saturate(1.9) brightness(1.18); backdrop-filter: blur(3px) saturate(1.9) brightness(1.18);
+  box-shadow: inset 0 .025em .02em rgba(255, 255, 255, .95), inset 0 -.025em .035em rgba(255, 255, 255, .55), inset 0 0 0 .0125em rgba(255, 255, 255, .55), 0 .1em .24em -.03em rgba(0, 10, 60, .38);
+}
+.mini-swipe i::before { content: ''; position: absolute; inset: -.14em; border-radius: 50%; z-index: -1; opacity: var(--heat);
+  background: radial-gradient(closest-side, rgba(255, 190, 60, .95), rgba(255, 90, 0, .6) 55%, rgba(255, 40, 0, 0)); filter: blur(.07em); }
+.mini-swipe svg { width: .46em; height: .46em; overflow: visible; filter: drop-shadow(0 .02em .025em rgba(0, 20, 90, .45)); }
 
 /* ================= SHARED ================= */
 .wrap { width: min(1200px, 100%); margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
