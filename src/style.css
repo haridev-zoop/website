@@ -287,13 +287,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   translate: -50% -50%; rotate: var(--r); opacity: 0; visibility: hidden;
   filter: drop-shadow(0 16px 18px rgba(11, 18, 32, .22));
 }
-.prod.is-on { opacity: 1; visibility: visible; animation: prod-in .8s var(--spring) both, prod-float 3.6s ease-in-out .8s infinite alternate; }
+.prod.is-on { opacity: 1; visibility: visible; animation: prod-in .8s var(--spring) both, prod-float 7.2s ease-in-out .8s infinite; }
 /* the lot hovers until the gavel hits it; prod-in stays in the list so the entrance never replays */
-.prod.is-on.is-first { animation: prod-float 3.6s ease-in-out infinite alternate; } /* first lot: no entrance, so LCP never waits on an animation */
+.prod.is-on.is-first { animation: prod-float 7.2s ease-in-out infinite; } /* first lot: no entrance, so LCP never waits on an animation */
 .prod.is-on.is-hit, .prod.is-on.is-first.is-hit { animation: prod-in .8s var(--spring) both, prod-hit .62s cubic-bezier(.2, .7, .3, 1) both; }
-@keyframes prod-float {
-  from { transform: translate3d(0, 5px, 0) rotate(-1.2deg); }
-  to   { transform: translate3d(0, -11px, 0) rotate(1.4deg); }
+@keyframes prod-float { /* starts and ends at rest, so it picks up from the entrance with no jump */
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  30%      { transform: translate3d(0, -11px, 0) rotate(1.4deg); }
+  70%      { transform: translate3d(0, 4px, 0) rotate(-1.2deg); }
 }
 @keyframes prod-hit {
   0%   { transform: translate3d(0, 0, 0); }
