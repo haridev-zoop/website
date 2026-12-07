@@ -223,13 +223,14 @@ function go(i, user = false) {
 }
 
 /* The auction clock: one rAF loop drives the story bar, the 7s ring and live bids. */
-let raf = 0, last = 0;
+let raf = 0, last = 0, held = 0;
+const STOP = 100;
 function tick(t) {
   raf = requestAnimationFrame(tick);
   const dt = Math.min(64, t - (last || t));
   last = t;
-  waveStep(dt);
-  rig.step(dt);
+  held += dt;
+  if (held >= STOP) { waveStep(held); rig.step(held); held = 0; } // stop-motion: the ambient hero moves in ~10fps jolts
   if (paused.size || reduce) return;
   elapsed += dt;
   const k = Math.min(1, elapsed / ROUND);
@@ -285,16 +286,12 @@ const TAG_MID = [25.8, 63.5];                      // tag centre relative to its
 const rig = (() => {
   const x = new Float32Array(RN), y = new Float32Array(RN), px = new Float32Array(RN), py = new Float32Array(RN);
   const A = { x: 0, y: 0 }, E = { x: 0, y: 0 };
-  let t = 0, fresh = true, hideT = 0, cs = null, started = false;
+  let t = 0, fresh = true, hideT = 0, started = false;
+  const chip = $('.pill-lot');
   const anchor = () => {
-    const p = PRODUCTS[idx], el = prodImgs[idx];
-    cs = cs && cs.el === el ? cs : { el, st: getComputedStyle(el) };
-    const st = cs.st, m = new DOMMatrix(st.transform === 'none' ? undefined : st.transform);
-    const r = (parseFloat(st.rotate) || 0) * Math.PI / 180, sc = parseFloat(st.scale) || 1;
-    const lx = (p.ax - 0.5) * p.w, ly = (p.ay - 0.5) * p.h;
-    const qx = (m.a * lx + m.c * ly) * sc, qy = (m.b * lx + m.d * ly) * sc;
-    A.x = p.cx + qx * Math.cos(r) - qy * Math.sin(r) + m.e;
-    A.y = p.cy + qx * Math.sin(r) + qy * Math.cos(r) + m.f;
+    const dr = device.getBoundingClientRect(), pr = chip.getBoundingClientRect(), k = dr.width / device.offsetWidth || 1;
+    A.x = (pr.left - dr.left) / k + 3;
+    A.y = (pr.top + pr.height / 2 - dr.top) / k;
   };
   // where the tag is this instant: its resting spot, drifting and tilting a little with the breeze
   const tag = (gust) => {
@@ -322,14 +319,14 @@ const rig = (() => {
     },
     step(dt) {
       if (fresh) return;
-      dt = Math.min(dt / 1000, 1 / 30); t += dt;
+      dt = Math.min(dt / 1000, 0.12); t += dt;
       anchor();
       const gust = 0.62 + 0.38 * Math.sin(t * 0.7) * Math.sin(t * 0.31 + 1.3) + 0.22 * Math.sin(t * 1.9);
       const { al, k } = tag(gust);
       const dist = Math.hypot(E.x - A.x, E.y - A.y);
       const RL = Math.max(4, (dist * 1.16) / (RN - 1)); // a little slack, so the thread can ripple
       x[0] = A.x; y[0] = A.y; x[RN - 1] = E.x; y[RN - 1] = E.y;
-      const steps = 2, h = dt / steps;
+      const steps = Math.max(2, Math.ceil(dt / 0.02)), h = dt / steps;
       for (let s = 0; s < steps; s++) {
         for (let i = 1; i < RN - 1; i++) {
           const vx = (x[i] - px[i]) * 0.985, vy = (y[i] - py[i]) * 0.985;
@@ -871,7 +868,7 @@ function paintParallax() {
   pq = 0;
   for (const c of clouds) c.el.style.transform = `translate3d(${(px * 18 * c.d).toFixed(1)}px, ${(py * 10 * c.d - sy * 0.12 * c.d).toFixed(1)}px, 0)`;
 }
-const queue = () => { if (!pq) pq = requestAnimationFrame(paintParallax); };
+const queue = () => { if (!pq) pq = setTimeout(paintParallax, STOP * 0.9); };
 if (!reduce) {
   if (finePointer) {
     $('#hero').addEventListener('pointermove', (e) => {

@@ -130,7 +130,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---- clouds ---- */
 .cloud { position: absolute; left: calc(var(--x) * 1px + var(--side, 0) * var(--ex) * var(--pull, .75)); top: calc(var(--y) * 1px); width: calc(var(--w) * 1px); z-index: 1; will-change: transform; }
-.cloud img { width: 100%; height: auto; filter: var(--puff); transition: filter .9s ease; animation: drift var(--dur, 26s) ease-in-out var(--del, 0s) infinite alternate; }
+.cloud img { width: 100%; height: auto; filter: var(--puff); transition: filter .9s ease; animation: drift var(--dur, 26s) steps(110, end) var(--del, 0s) infinite alternate; }
 .c-b img, .c-c img { filter: var(--cloud) drop-shadow(0 23px 29px rgba(0, 0, 0, .21)); }
 .c-a { --side: -1; --x: -118.3; --y: 280.4; --w: 474.6; --dur: 24s; }
 .c-b { --side: -.55; --x: 251.9;  --y: 526.3; --w: 377.7; --dur: 30s; --del: -8s; }
@@ -273,7 +273,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .device.is-rig .thread, .device.is-rig .tag { opacity: 1; }
 .tag img { position: absolute; left: -34.5px; top: -9px; width: 120.5px; height: 145px; max-width: none; }
 .tag__txt {
-  position: absolute; left: 28px; top: 69px; translate: -50% -50%; rotate: -90deg;
+  position: absolute; left: 25px; top: 74px; translate: -50% -50%; rotate: -112deg; /* the board is cut ~22deg off plumb: the type runs along its long edges */
   display: grid; justify-items: center; font-family: var(--display); line-height: 1; white-space: nowrap;
   color: rgba(22, 24, 38, .66); mix-blend-mode: multiply;
 }
@@ -286,9 +286,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   translate: -50% -50%; rotate: var(--r); opacity: 0; visibility: hidden;
   filter: drop-shadow(0 16px 18px rgba(11, 18, 32, .22));
 }
-.prod.is-on { opacity: 1; visibility: visible; animation: prod-in .8s var(--spring) both, prod-float 3.6s ease-in-out .8s infinite alternate; }
+.prod.is-on { opacity: 1; visibility: visible; animation: prod-in .8s var(--spring) both, prod-float 3.6s steps(30, end) .8s infinite alternate; }
 /* the lot hovers until the gavel hits it; prod-in stays in the list so the entrance never replays */
-.prod.is-on.is-first { animation: prod-float 3.6s ease-in-out infinite alternate; } /* first lot: no entrance, so LCP never waits on an animation */
+.prod.is-on.is-first { animation: prod-float 3.6s steps(30, end) infinite alternate; } /* first lot: no entrance, so LCP never waits on an animation */
 .prod.is-on.is-hit, .prod.is-on.is-first.is-hit { animation: prod-in .8s var(--spring) both, prod-hit .62s cubic-bezier(.2, .7, .3, 1) both; }
 @keyframes prod-float {
   from { transform: translate3d(0, 5px, 0) rotate(-1.2deg); }
