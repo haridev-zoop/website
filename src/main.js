@@ -262,101 +262,265 @@ addEventListener('keydown', (e) => {
 });
 
 /* ------------------------------------------------------------------ *
- * Swipe to bid — drag the knob; past 80% the bid is placed
+ * Swipe to bid — a liquid-glass puck on a spring. It sticks for the
+ * first few px, then tears free; heat builds behind it as fire, the puck
+ * swells and trembles, and past 80% (or on a tap) the bid lands.
  * ------------------------------------------------------------------ */
 const swipe = $('#swipe');
 const knob = $('.swipe__knob', swipe);
+const puck = $('.puck', swipe);
 const label = $('.swipe__label', swipe);
 const swipeText = $('.swipe__text', swipe);
+const heatBar = $('.swipe__heat i', swipe);
+const ring = $('.swipe__ring', swipe);
+const fireCv = $('.swipe__fire', swipe);
+const fx = fireCv.getContext('2d');
+const FX_L = 20, FX_T = 110; // canvas overhang (css px) left / top of the track
+
+const STICK = 22; // px of drag before the glass lets go
+const S = { x: 0, v: 0, target: 0, k: 900, c: 45, heat: 0, stretch: 1, held: false, busy: false, auto: null, tick: 0, raf: 0, last: 0 };
 let drag = null;
+const parts = [];
 
 const knobMax = () => swipe.offsetWidth - knob.offsetWidth - 2 * knob.offsetLeft;
-const setKnob = (x) => {
-  knob.style.transform = `translateX(${x}px)`;
-  label.style.opacity = String(Math.max(0, 1 - (x / knobMax()) * 1.6));
+const spring = (k, zeta) => { S.k = k; S.c = 2 * Math.sqrt(k) * zeta; };
+const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+
+/* fire sprites, rendered once */
+const sprite = (stops, r = 32) => {
+  const c = document.createElement('canvas');
+  c.width = c.height = r * 2;
+  const g = c.getContext('2d'), grad = g.createRadialGradient(r, r, 0, r, r, r);
+  stops.forEach(([o, col]) => grad.addColorStop(o, col));
+  g.fillStyle = grad; g.fillRect(0, 0, r * 2, r * 2);
+  return c;
+};
+const SPR = reduce ? null : {
+  core: sprite([[0, 'rgba(255,255,235,1)'], [0.3, 'rgba(255,236,150,.9)'], [0.65, 'rgba(255,170,40,.35)'], [1, 'rgba(255,120,0,0)']]),
+  hot: sprite([[0, 'rgba(255,214,90,.95)'], [0.4, 'rgba(255,140,20,.7)'], [1, 'rgba(255,60,0,0)']]),
+  flame: sprite([[0, 'rgba(255,120,10,.9)'], [0.45, 'rgba(255,60,0,.55)'], [1, 'rgba(220,20,0,0)']]),
+  ember: sprite([[0, 'rgba(255,250,210,1)'], [0.35, 'rgba(255,190,60,.9)'], [1, 'rgba(255,90,0,0)']], 8),
 };
 
-function placeBid() {
+let fxScale = 0;
+function sizeFire() {
+  const s = swipe.getBoundingClientRect().width / swipe.offsetWidth || 1;
+  const r = Math.min(2, devicePixelRatio || 1) * s;
+  if (r === fxScale) return;
+  fxScale = r;
+  fireCv.width = Math.round(fireCv.offsetWidth * r);
+  fireCv.height = Math.round(fireCv.offsetHeight * r);
+}
+
+function spawn(x, y, kind, heat, vx0 = 0) {
+  if (!SPR || parts.length > 900) return;
+  const ember = kind === 'ember';
+  parts.push({
+    x, y, kind,
+    vx: vx0 + rand(-26, 26) * (ember ? 2.4 : 1),
+    vy: -rand(50, 120) * (0.6 + heat) * (ember ? 1.5 : 1),
+    life: 0, max: ember ? rand(0.6, 1.1) : rand(0.3, 0.55) * (0.8 + heat * 0.5),
+    size: ember ? rand(1.4, 3) : rand(6, 12) * (0.6 + heat * 0.8),
+    seed: Math.random() * 6.28,
+  });
+}
+
+function drawFire(dt) {
+  fx.setTransform(1, 0, 0, 1, 0, 0);
+  fx.clearRect(0, 0, fireCv.width, fireCv.height);
+  if (!parts.length) return;
+  fx.setTransform(fxScale, 0, 0, fxScale, FX_L * fxScale, FX_T * fxScale);
+  fx.globalCompositeOperation = 'lighter';
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life += dt;
+    const t = p.life / p.max;
+    if (t >= 1) { parts.splice(i, 1); continue; }
+    p.vy -= 160 * dt; // buoyancy
+    p.vx *= 1 - 2.2 * dt;
+    p.x += (p.vx + Math.sin(p.seed + p.life * 14) * 18) * dt;
+    p.y += p.vy * dt;
+    if (p.kind === 'ember') {
+      const r = p.size * (1 - t * 0.5);
+      fx.globalAlpha = (1 - t) * (0.6 + 0.4 * Math.sin(p.seed + p.life * 40));
+      fx.drawImage(SPR.ember, p.x - r * 3, p.y - r * 3, r * 6, r * 6);
+      continue;
+    }
+    const spr = t < 0.22 ? SPR.core : t < 0.55 ? SPR.hot : SPR.flame;
+    const r = p.size * (t < 0.2 ? 0.6 + t * 2 : 1 - (t - 0.2) * 0.85);
+    const body = r * 2.6; // soft body: neighbours melt into one flame
+    fx.globalAlpha = (1 - t) * 0.22;
+    fx.drawImage(SPR.flame, p.x - body, p.y - body * 1.3, body * 2, body * 2.6);
+    fx.globalAlpha = Math.min(0.7, (1 - t) * 1.1);
+    fx.drawImage(spr, p.x - r, p.y - r * 1.6, r * 2, r * 3.2); // tall, tapered tongues
+  }
+  fx.globalAlpha = 1;
+  fx.globalCompositeOperation = 'source-over';
+}
+
+function render(dt) {
+  const max = knobMax(), R = knob.offsetWidth / 2, x0 = knob.offsetLeft;
+  const p = Math.max(0, Math.min(1, S.x / max));
+  const speed = Math.abs(S.v);
+
+  // heat chases progress, quick up, slow to cool
+  const want = swipe.classList.contains('is-done') ? 1 : p;
+  S.heat += (want - S.heat) * Math.min(1, dt * (want > S.heat ? 9 : 3.2));
+  const h = S.heat;
+
+  // fire: from the puck's tail, thicker with heat and speed
+  if (SPR && (S.held || S.auto || S.busy) && h > 0.04) {
+    const cx = x0 + S.x + R, cy = knob.offsetTop + R;
+    const n = (h * 170 + speed * 0.09) * dt * (S.busy ? 0.5 : 1);
+    for (let i = 0; i < n || Math.random() < n - i; i++) {
+      const back = Math.pow(Math.random(), 1.8) * Math.min(cx - x0, 30 + h * 130);
+      spawn(cx - R * 0.5 - back, cy + rand(-R * 0.7, R * 0.3), 'flame', h * (1 - back / 300), -S.v * 0.12);
+    }
+    if (Math.random() < h * dt * 22) spawn(cx - R * 0.4, cy, 'ember', h, -S.v * 0.2);
+  }
+
+  // puck: grow, squash with speed, tremble with heat
+  const grow = 1 + h * 0.3;
+  const sq = Math.min(0.22, speed / 3600);
+  const amp = reduce ? 0 : Math.pow(Math.max(0, h - 0.1), 1.4) * 3.6;
+  const jx = amp ? rand(-amp, amp) : 0, jy = amp ? rand(-amp, amp) * 0.8 : 0, jr = amp ? rand(-amp, amp) * 1.6 : 0;
+  const sx = grow * (1 + sq) * S.stretch, sy = grow * (1 - sq * 0.6) / Math.sqrt(S.stretch);
+  const shift = (S.stretch - 1) * R; // stretch grows to the right, anchored at the left
+  knob.style.transform = `translateX(${S.x}px)`;
+  puck.style.transform = `translate(${jx + shift}px, ${jy}px) rotate(${jr}deg) scale(${sx}, ${sy})`;
+  puck.style.setProperty('--heat', h.toFixed(3));
+  heatBar.style.transform = `scaleX(${((x0 + S.x + R * 2.2) / swipe.offsetWidth).toFixed(4)})`;
+  heatBar.style.opacity = Math.min(1, h * 1.8).toFixed(3);
+  if (!swipe.classList.contains('is-done')) label.style.opacity = String(Math.max(0, 1 - p * 1.7));
+
+  // haptic ticks every ~9% while you push
+  if (S.held) {
+    const tick = Math.floor(p * 11);
+    if (tick > S.tick) buzz(Math.round(6 + p * 18));
+    S.tick = tick;
+  }
+}
+
+function frame(now) {
+  const dt = Math.min(0.033, (now - S.last) / 1000 || 0.016);
+  S.last = now;
+  if (S.auto) { // tap / keyboard: the bid drives itself across
+    const t = Math.min(1, (now - S.auto.t0) / 520);
+    S.target = knobMax() * (t * t * (3 - 2 * t));
+    if (t === 1) { S.auto = null; commit(); }
+  }
+  // spring integration (semi-implicit Euler, 2 substeps)
+  for (let i = 0; i < 2; i++) {
+    const h = dt / 2;
+    S.v += (S.k * (S.target - S.x) - S.c * S.v) * h;
+    S.x += S.v * h;
+  }
+  if (!S.held) S.stretch += (1 - S.stretch) * Math.min(1, dt * 18);
+  render(dt);
+  drawFire(dt);
+  const settled = !S.held && !S.auto && !S.busy && Math.abs(S.target - S.x) < 0.3 && Math.abs(S.v) < 4 && S.heat < 0.01 && !parts.length;
+  if (settled) {
+    S.raf = 0; S.x = S.target; S.v = 0; S.heat = 0;
+    render(0);
+    swipe.classList.remove('is-live');
+    return;
+  }
+  S.raf = requestAnimationFrame(frame);
+}
+function wake() {
+  swipe.classList.add('is-live');
+  sizeFire();
+  if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(frame); }
+}
+
+function commit() {
+  if (S.busy) return;
+  S.busy = true; S.held = false;
+  spring(1400, 0.5);
+  S.target = knobMax();
+  paused.add('bid');
   const amount = cur + 20;
   swipe.classList.add('is-done');
-  paused.add('bid');
-  setKnob(knobMax());
   swipeText.textContent = `You’re winning at ₹${inr(amount)}`;
   cur = amount;
   setText('cur', inr(cur));
-  confetti();
+  buzz([30, 40, 60]);
+  if (!reduce) {
+    // flash-over along the whole track
+    const W = swipe.offsetWidth, cy = knob.offsetTop + knob.offsetHeight / 2;
+    for (let i = 0; i < 110; i++) spawn(rand(16, W - 16), cy - rand(14, 30), 'flame', 0.8, rand(-30, 30)); // flash-over licks up off the track
+    for (let i = 0; i < 26; i++) spawn(W - 40 + rand(-20, 20), cy, 'ember', 1.3, rand(-160, 120));
+    ring.animate(
+      [{ opacity: 1, transform: 'scale(.9)', borderWidth: '4px' }, { opacity: 0, transform: 'scale(2.3)', borderWidth: '1px' }],
+      { duration: 620, easing: 'cubic-bezier(.15,.7,.3,1)' },
+    );
+    $('.phone', device).animate(
+      [{ translate: '0 0' }, { translate: '-3px 1px' }, { translate: '4px -1px' }, { translate: '-3px 0' }, { translate: '2px 1px' }, { translate: '0 0' }],
+      { duration: 340, easing: 'ease-out' },
+    );
+  }
   setTimeout(() => {
-    swipe.classList.add('is-back');
     swipe.classList.remove('is-done');
-    setKnob(0);
+    spring(380, 0.42); // wobble home
+    S.target = 0;
+    S.busy = false;
     swipeText.innerHTML = 'Swipe to bid ₹<span data-f="bid"></span>';
     fields.bid = $('[data-f="bid"]', swipe);
     paused.delete('bid');
     go(idx + 1, true);
+    wake();
   }, 1500);
+  wake();
+}
+
+function autoBid() {
+  if (S.busy || S.auto || drag) return;
+  spring(900, 0.75);
+  S.auto = { t0: performance.now() };
+  wake();
 }
 
 knob.addEventListener('pointerdown', (e) => {
-  if (swipe.classList.contains('is-done')) return;
+  if (S.busy || S.auto) return;
   knob.setPointerCapture(e.pointerId);
   const scale = swipe.getBoundingClientRect().width / swipe.offsetWidth;
-  drag = { x0: e.clientX, scale, moved: false, x: 0 };
-  swipe.classList.add('is-drag');
-  swipe.classList.remove('is-back');
+  drag = { x0: e.clientX, scale, moved: false, free: false, from: S.x };
+  S.held = true; S.tick = 0;
+  spring(900, 0.75);
   paused.add('drag');
+  buzz(8);
+  wake();
 });
 knob.addEventListener('pointermove', (e) => {
   if (!drag) return;
-  const dx = (e.clientX - drag.x0) / drag.scale;
-  if (Math.abs(dx) > 4) drag.moved = true;
-  drag.x = Math.max(0, Math.min(knobMax(), dx));
-  setKnob(drag.x);
+  const max = knobMax();
+  const dx = (e.clientX - drag.x0) / drag.scale + drag.from;
+  if (Math.abs(dx - drag.from) > 4) drag.moved = true;
+  if (!drag.free && dx < STICK) {
+    // glued: the puck barely moves, the glass stretches toward your finger
+    const k = Math.max(0, dx) / STICK;
+    S.target = Math.max(0, dx) * 0.22;
+    S.stretch = 1 + k * k * 0.32;
+    return;
+  }
+  if (!drag.free) { drag.free = true; S.v += 900; buzz(14); } // tears free
+  S.stretch += (1 - S.stretch) * 0.5;
+  S.target = dx > max * 0.9 ? max : Math.max(0, Math.min(max, dx)); // magnet near the end
 });
 const endDrag = () => {
   if (!drag) return;
-  const { moved, x } = drag;
+  const { moved } = drag;
   drag = null;
-  swipe.classList.remove('is-drag');
+  S.held = false;
   paused.delete('drag');
-  if (!moved || x > knobMax() * 0.8) {
-    if (!moved) swipe.classList.add('is-back'); // animate the knob across on a tap
-    requestAnimationFrame(placeBid);
-  } else {
-    swipe.classList.add('is-back');
-    setKnob(0);
-  }
+  if (!moved) { autoBid(); return; }
+  if (S.target > knobMax() * 0.8 || S.x > knobMax() * 0.8) commit();
+  else { spring(380, 0.45); S.target = 0; wake(); }
 };
 knob.addEventListener('pointerup', endDrag);
 knob.addEventListener('pointercancel', endDrag);
-knob.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); placeBid(); } });
-knob.addEventListener('click', (e) => { if (e.detail === 0) placeBid(); }); // keyboard-initiated click
-
-const CONFETTI = {
-  cobalt: ['#ffd23f', '#fff', '#00e5ff', '#ff2f92'],
-  bubblegum: ['#fff', '#3a2bff', '#ffd23f', '#ff2f92'],
-  marigold: ['#fff', '#12182a', '#ff2f92', '#fff6c9'],
-  lime: ['#7c2cff', '#0b1220', '#fff', '#ff2f92'],
-};
-function confetti() {
-  if (reduce) return;
-  const cols = CONFETTI[root.dataset.mood] || CONFETTI.cobalt;
-  const ox = swipe.offsetLeft + swipe.offsetWidth - 40, oy = swipe.offsetTop + 30;
-  for (let i = 0; i < 22; i++) {
-    const s = document.createElement('i');
-    s.className = 'confetti';
-    const round = i % 3 === 0;
-    s.style.cssText = `left:${ox}px;top:${oy}px;background:${cols[i % cols.length]};border-radius:${round ? '50%' : '3px'};width:${round ? 10 : 8}px;height:${round ? 10 : 16}px`;
-    device.append(s);
-    const a = rand(-Math.PI * 0.95, -Math.PI * 0.05), v = rand(120, 260);
-    s.animate(
-      [
-        { transform: 'translate(0,0) rotate(0)', opacity: 1 },
-        { transform: `translate(${Math.cos(a) * v}px, ${Math.sin(a) * v + 160}px) rotate(${rand(-540, 540)}deg)`, opacity: 0 },
-      ],
-      { duration: rand(900, 1400), easing: 'cubic-bezier(.2,.7,.4,1)' },
-    ).finished.then(() => s.remove());
-  }
-}
+knob.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); autoBid(); } });
+knob.addEventListener('click', (e) => { if (e.detail === 0) autoBid(); }); // keyboard-initiated click
 
 /* ------------------------------------------------------------------ *
  * "bid small win big," along the wave
