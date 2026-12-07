@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-mood="cobalt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zoop — Bid small, win big</title>
+  <meta name="claude:search" content="Marketing website for Zoop, a live auction app for branded fashion. A blue collage hero with drifting paper clouds, glitching 3D ZOOP letters and a phone mock-up where demo lots cycle and recolour the whole sky; swipe to place a bid. Below: how it works, categories, pricing receipt, FAQ and download." />
+  <meta name="description" content="The brands you keep screenshotting, auctioned live every night. Watch free, bid with a swipe, and take home the one you wanted." />
+  <meta name="theme-color" content="#0651fc" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+  <!-- Above-the-fold fonts + images. Everything else is lazy. -->
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/inter-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="img/p-jacket.webp" as="image" fetchpriority="high" />
+
+  <!-- Sets the stage scale before first paint so there is zero layout shift. -->
+  <script>
+    (function () {
+      var d = document.documentElement, w = innerWidth, h = innerHeight, m = w < 900 || w / h < 0.8;
+      var u = m ? Math.min(w / 390, 1.45) : Math.max(Math.min(w / 1440, h / 980), (w / 1440) * 0.72);
+      d.style.setProperty('--u', u.toFixed(4));
+      d.dataset.layout = m ? 'm' : 'd';
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="nav">
+    <a class="nav__logo" href="#main" aria-label="Zoop home">
+      <svg viewBox="0 0 68.1053 18.3953" width="74" height="20" aria-hidden="true"><use href="#logo" /></svg>
+    </a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#careers">Careers</a>
+      <a href="#protection">Buyer protection</a>
+    </nav>
+    <a class="btn-pill" href="#download">Get the app</a>
+  </header>
+
+  <main id="main">
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="hero" aria-label="Zoop — live auctions">
+      <h1 class="sr-only">Zoop. Bid small, win big.</h1>
+
+      <div class="sky" id="sky" aria-hidden="true">
+        <div class="sky__base" data-mood="cobalt" style="z-index:1"></div>
+        <div class="sky__fabric"></div>
+        <div class="sky__grid"></div>
+      </div>
+
+      <div class="stage" aria-hidden="false">
+        <!-- Clouds (behind everything) -->
+        <div class="cloud c-a" data-depth="0.6"><img src="img/cloud-puff.webp" width="647" height="243" alt="" decoding="async" /></div>
+        <div class="cloud c-b" data-depth="1"><img src="img/cloud-torn-a.webp" width="826" height="314" alt="" decoding="async" /></div>
+        <div class="cloud c-c" data-depth="0.8"><img src="img/cloud-torn-b.webp" width="800" height="412" alt="" decoding="async" /></div>
+
+        <!-- ZOOP — each glyph glitches between its 5 materials -->
+        <div class="word" id="word" aria-hidden="true">
+          <span class="glyph g-z"  data-set="z" data-cur="2"><img src="img/l-z-2-pixel.webp" width="222" height="308" alt="" fetchpriority="high" /><i></i><i></i></span>
+          <span class="glyph g-o1" data-set="o" data-cur="3"><img src="img/l-o-3-chrome.webp" width="256" height="318" alt="" fetchpriority="high" /><i></i><i></i></span>
+          <span class="glyph g-p"  data-set="p" data-cur="3"><img src="img/l-p-3-basketball.webp" width="242" height="329" alt="" fetchpriority="high" /><i></i><i></i></span>
+          <span class="glyph g-o2" data-set="o" data-cur="1"><img src="img/l-o-1-puffy.webp" width="246" height="298" alt="" fetchpriority="high" /><i></i><i></i></span>
+        </div>
+
+        <div class="cloud c-d" data-depth="1.3"><img src="img/cloud-puff.webp" width="647" height="243" alt="" decoding="async" /></div>
+
+        <!-- Theme stickers: the surprise layer, swapped per product -->
+        <div class="stickers" data-for="bubblegum" aria-hidden="true">
+          <svg class="st st-1" viewBox="0 0 100 100" style="--r:-14deg;--d:.05s"><use href="#heart" /></svg>
+          <svg class="st st-2" viewBox="0 0 100 100" style="--r:12deg;--d:.15s"><use href="#heart" /></svg>
+          <svg class="st st-3" viewBox="0 0 100 100" style="--r:-6deg;--d:.25s"><use href="#heart" /></svg>
+          <div class="badge st st-b" style="--r:8deg;--d:.1s"><svg viewBox="0 0 160 160"><use href="#badge-ring" /><text><textPath href="#badge-path">HOT LOT ✦ HOT LOT ✦ HOT LOT ✦ </textPath></text></svg><b><svg viewBox="0 0 100 100"><use href="#heart" /></svg></b></div>
+        </div>
+        <div class="stickers" data-for="marigold" aria-hidden="true">
+          <svg class="st st-1" viewBox="0 0 100 100" style="--r:0deg;--d:.05s"><use href="#sparkle" /></svg>
+          <svg class="st st-2" viewBox="0 0 100 100" style="--r:18deg;--d:.15s"><use href="#sparkle" /></svg>
+          <svg class="st st-3" viewBox="0 0 100 100" style="--r:-10deg;--d:.25s"><use href="#coin" /></svg>
+          <div class="badge st st-b" style="--r:-6deg;--d:.1s"><svg viewBox="0 0 160 160"><use href="#badge-ring" /><text><textPath href="#badge-path">GOLDEN HOUR ✦ GOLDEN HOUR ✦ </textPath></text></svg><b><svg viewBox="0 0 100 100"><use href="#sparkle" /></svg></b></div>
+        </div>
+        <div class="stickers" data-for="lime" aria-hidden="true">
+          <svg class="st st-1" viewBox="0 0 100 100" style="--r:-12deg;--d:.05s"><use href="#bolt" /></svg>
+          <svg class="st st-2" viewBox="0 0 100 100" style="--r:16deg;--d:.15s"><use href="#bolt" /></svg>
+          <svg class="st st-3" viewBox="0 0 100 100" style="--r:-4deg;--d:.25s"><use href="#bolt" /></svg>
+          <div class="badge st st-b" style="--r:10deg;--d:.1s"><svg viewBox="0 0 160 160"><use href="#badge-ring" /><text><textPath href="#badge-path">STEAL DEAL ✦ STEAL DEAL ✦ </textPath></text></svg><b><svg viewBox="0 0 100 100"><use href="#bolt" /></svg></b></div>
+        </div>
+
+        <!-- The app: phone + pop-out product + swipe to bid -->
+        <div class="device" id="device">
+          <div class="phone">
+            <div class="screen">
+              <div class="stories" role="tablist" aria-label="Demo lots"></div>
+              <div class="screen__top">
+                <span class="pill-live"><i></i>Live</span>
+                <span class="pill-demo">Demo lot</span>
+              </div>
+              <div class="lotcard" id="lotcard">
+                <span class="pill-lot">Lot <b data-f="lot">3</b></span>
+                <button class="tap tap--prev" type="button" aria-label="Previous lot"></button>
+                <button class="tap tap--next" type="button" aria-label="Next lot"></button>
+              </div>
+              <div class="screen__meta">
+                <span class="meta-name" data-f="name">Denim jacket · M</span>
+                <span class="meta-mrp">MRP ₹<span data-f="mrp">3,499</span></span>
+              </div>
+              <div class="screen__bid" aria-live="polite">
+                <div><small>Current bid</small><strong>₹<span data-f="cur">520</span></strong></div>
+                <div class="timer" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" /></svg><span>7</span></div>
+              </div>
+            </div>
+          </div>
+
+          <img class="burst" src="img/starburst.webp" width="728" height="483" alt="" decoding="async" />
+
+          <div class="tag" aria-hidden="true">
+            <img src="img/price-tag.webp" width="320" height="436" alt="" decoding="async" />
+            <span class="tag__txt"><small>MRP</small><b data-f="mrpRaw">3499</b></span>
+          </div>
+
+          <div class="products" id="products"></div>
+
+          <div class="swipe" id="swipe">
+            <span class="swipe__label"><span class="swipe__text">Swipe to bid ₹<span data-f="bid">540</span></span></span>
+            <button class="swipe__knob" type="button" aria-label="Swipe or press to place a bid">
+              <svg viewBox="0 0 22.9581 22.9581" width="23" height="23" aria-hidden="true"><use href="#arrow" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- bid small win big, along a wave -->
+        <svg class="wave" viewBox="0 0 1440 100" aria-hidden="true">
+          <path id="wave-path" fill="none" d="M-900 56 C -800 30 -700 30 -600 56 S -400 82 -300 56 S -100 30 0 56 S 200 82 300 56 S 500 30 600 56 S 800 82 900 56 S 1100 30 1200 56 S 1400 82 1500 56 S 1700 30 1800 56 S 2000 82 2100 56 S 2300 30 2400 56" />
+          <text><textPath id="wave-text" href="#wave-path" startOffset="0"></textPath></text>
+        </svg>
+      </div>
+
+      <img class="torn" src="img/torn-edge.webp" width="1000" height="562" alt="" aria-hidden="true" decoding="async" />
+    </section>
+
+    <!-- ============ MANIFESTO ============ -->
+    <section class="manifesto" aria-label="What is Zoop">
+      <p class="manifesto__text reveal">
+        The <span class="hl">brands</span> you keep
+        <img class="inl inl-mega" src="img/megaphone.webp" width="220" height="207" alt="" loading="lazy" decoding="async" />
+        screenshotting auctioned <em class="live">LIVE</em> every night&ensp;Watch free, bid with a
+        <span class="mini-swipe" aria-hidden="true"><i><svg viewBox="0 0 22.9581 22.9581"><use href="#arrow" /></svg></i>swipe</span><span class="sr-only">swipe</span>
+        and take home the one
+        <img class="inl inl-shoe" src="img/p-sneaker.webp" width="620" height="249" alt="" loading="lazy" decoding="async" />
+        you wanted
+      </p>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="how" aria-labelledby="how-h">
+      <div class="wrap">
+        <p class="eyebrow reveal">How it works</p>
+        <h2 class="h2 reveal" id="how-h">From ticket to sold.</h2>
+        <ol class="tickets">
+          <li class="ticket reveal" style="--tilt:-2.5deg"><div class="ticket__body">
+            <div class="ticket__head"><span class="num">1</span><span class="chip">Free</span></div>
+            <h3>Get a free ticket.</h3>
+            <p>Pick a live you like. We remind you the moment the seller goes on air.</p>
+            <span class="ticket__stub">ADMIT ONE · NO. 000<span>1</span></span>
+          </div></li>
+          <li class="ticket reveal" style="--tilt:1.5deg"><div class="ticket__body">
+            <div class="ticket__head"><span class="num">2</span><span class="chip">₹49 bid pass</span></div>
+            <h3>Swipe to bid.</h3>
+            <p>One pass works in every auction. The highest bid when the timer ends wins.</p>
+            <span class="ticket__stub">ADMIT ONE · NO. 000<span>2</span></span>
+          </div></li>
+          <li class="ticket reveal" style="--tilt:-1deg"><div class="ticket__body">
+            <div class="ticket__head"><span class="num">3</span><span class="chip">Pay in 5 minutes</span></div>
+            <h3>Win, and it ships.</h3>
+            <p>Pay, and your piece is on its way. Don’t win? Take your ₹49 back.</p>
+            <span class="ticket__stub">ADMIT ONE · NO. 000<span>3</span></span>
+          </div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ ON THE BLOCK ============ -->
+    <section class="block" aria-labelledby="block-h">
+      <img class="torn torn--top" src="img/torn-edge.webp" width="1000" height="562" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <div class="block__sky" aria-hidden="true"></div>
+      <div class="wrap block__inner">
+        <p class="eyebrow eyebrow--light reveal">What’s on the block</p>
+        <h2 class="h2 h2--light reveal" id="block-h">Real brands.<br />Unreal prices.</h2>
+        <p class="lede lede--light reveal">From the brands’ own extra stock: overstock and past-season pieces. We check every piece ourselves before it goes live.</p>
+        <ul class="polaroids">
+          <li class="pol reveal" style="--r:-5deg"><img src="img/c-shirts.webp" width="240" height="300" alt="A man in a denim shirt" loading="lazy" decoding="async" /><span>Shirts</span></li>
+          <li class="pol reveal" style="--r:3deg"><img src="img/c-tees.webp" width="240" height="300" alt="A man in an orange tee" loading="lazy" decoding="async" /><span>Tees &amp; polos</span></li>
+          <li class="pol reveal" style="--r:-2deg"><img src="img/c-jackets.webp" width="240" height="300" alt="A woman in a denim jacket" loading="lazy" decoding="async" /><span>Jackets</span></li>
+          <li class="pol reveal" style="--r:4deg"><img src="img/c-denim.webp" width="240" height="300" alt="A puffer jacket and sunglasses" loading="lazy" decoding="async" /><span>Denim</span></li>
+          <li class="pol reveal" style="--r:-4deg"><img src="img/c-tracksuits.webp" width="240" height="300" alt="A man in a blue tracksuit" loading="lazy" decoding="async" /><span>Tracksuits</span></li>
+          <li class="pol reveal" style="--r:2deg"><img src="img/c-perfumes.webp" width="240" height="300" alt="A purple perfume bottle" loading="lazy" decoding="async" /><span>Perfumes</span></li>
+        </ul>
+      </div>
+      <div class="tape" aria-label="Brands on Zoop">
+        <div class="tape__track">
+          <span>Levi’s</span><span>Zara</span><span>Adidas</span><span>Puma</span><span>Nike</span><span>Tommy Hilfiger</span><span>Lacoste</span><span>Calvin Klein</span><span>U.S. Polo Assn.</span><span>H&amp;M</span><span>Fabindia</span><span>Armani</span><span>Dior</span><span>Chanel</span>
+        </div>
+      </div>
+      <p class="fine">And many more in the app. Brand names belong to their owners.</p>
+      <img class="torn" src="img/torn-edge.webp" width="1000" height="562" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    </section>
+
+    <!-- ============ NUMBERS ============ -->
+    <section class="numbers" id="protection" aria-labelledby="num-h">
+      <div class="wrap numbers__grid">
+        <div>
+          <p class="eyebrow reveal">Shop with zero worries</p>
+          <h2 class="h2 reveal" id="num-h">Every number, up front.</h2>
+          <p class="lede reveal">No fine print, no small asterisks. Here’s the whole deal, itemised.</p>
+          <a class="btn-ghost reveal" href="#faq">Read buyer protection</a>
+        </div>
+        <div class="receipt reveal" aria-label="The Zoop deal">
+          <p class="receipt__head">ZOOP LIVE · RECEIPT<br /><span>Tonight’s mela · Table 07</span></p>
+          <dl>
+            <div><dt><b>₹49</b><small>bid pass</small></dt><dd>One pass, every auction. Don’t win? Withdraw your ₹49 any time.</dd></div>
+            <div><dt><b>7</b><small>seconds</small></dt><dd>A bid in the last 7 seconds resets the clock to 7. It’s never over till it’s over.</dd></div>
+            <div><dt><b>5</b><small>minutes</small></dt><dd>Win, and you have 5 minutes to pay. Miss it and the order is cancelled and the ₹49 is forfeited.</dd></div>
+            <div><dt><b>72</b><small>hours</small></dt><dd>Damaged, defective or wrong? Raise a return within 72 hours of delivery, with your unboxing video.</dd></div>
+          </dl>
+          <p class="receipt__foot">THANK YOU · BID SMALL · WIN BIG</p>
+          <span class="stamp">Checked</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MELA ============ -->
+    <section class="mela" aria-labelledby="mela-h">
+      <div class="lights" aria-hidden="true"></div>
+      <div class="wrap mela__grid">
+        <div>
+          <p class="eyebrow eyebrow--sun reveal">Everyone gets in</p>
+          <h2 class="h2 h2--light reveal" id="mela-h">Every night, the mela comes to your phone.</h2>
+          <p class="lede lede--light reveal">Big wins for small change, and everyone allowed in. Nobody asks what you earn or where you’re from.</p>
+          <p class="mela__kicker reveal">Just watching? Stay. The show’s free.</p>
+        </div>
+        <div class="mela__art" aria-hidden="true">
+          <img class="m-perfume float" src="img/p-perfume.webp" width="150" height="213" alt="" loading="lazy" decoding="async" />
+          <img class="m-shades float" src="img/p-shades.webp" width="220" height="105" alt="" loading="lazy" decoding="async" />
+          <img class="m-court float" src="img/p-court.webp" width="300" height="230" alt="" loading="lazy" decoding="async" />
+          <span class="m-ticket">You’re in</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="faq" id="faq" aria-labelledby="faq-h">
+      <div class="wrap faq__grid">
+        <div>
+          <p class="eyebrow reveal">FAQ</p>
+          <h2 class="h2 reveal" id="faq-h">Questions, answered.</h2>
+          <p class="lede reveal">Anything else? Write to <a href="mailto:help@zooplive.com">help@zooplive.com</a></p>
+        </div>
+        <div class="faq__list">
+          <details name="faq" open><summary>What is Zoop?</summary><p>Zoop is a live auction show for brands you love. Sellers go live every day and auction pieces one at a time, and you bid in real time from your phone. When the timer hits zero, the highest bid takes it home.</p></details>
+          <details name="faq"><summary>Is everything genuine?</summary><p>Every piece goes through Zoop’s quality check before it goes live, and you see it on live video during the auction. If anything arrives damaged, defective or wrong, buyer protection has you covered.</p></details>
+          <details name="faq"><summary>Where do the products come from?</summary><p>From the brands’ own extra stock: overstock and past-season pieces that didn’t sell through their stores. We buy it from trusted wholesale partners and check every piece ourselves. Only then does it go live.</p></details>
+          <details name="faq"><summary>How does bidding work?</summary><p>Join a live and swipe to bid. Each item runs on a short timer, and the highest bid when it ends wins. If someone bids in the last 7 seconds, the timer resets to 7 seconds, so it’s never over till it’s over.</p></details>
+          <details name="faq"><summary>What’s a bid pass?</summary><p>A ₹49 pass you need before you can bid. One pass works across every live auction. Didn’t win? Withdraw your ₹49 any time. Won? Pay within 5 minutes to lock it at your bid price, or the order is cancelled and the ₹49 is forfeited.</p></details>
+          <details name="faq"><summary>Can I return it?</summary><p>Yes, if your order arrives damaged, defective or wrong. Raise a return request in the Zoop app under My Orders within 72 hours of delivery. An unboxing video is mandatory.</p></details>
+          <details name="faq"><summary>When do live auctions start?</summary><p>We’re live every day. Check the schedule in the app and get a free ticket for the shows you like, and we’ll remind you when they start.</p></details>
+          <details name="faq"><summary>Is the app free?</summary><p>It’s free to download and free to watch. To bid, you’ll need a ₹49 bid pass, and if you don’t win you can withdraw it any time.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HIRING ============ -->
+    <section class="hiring" id="careers" aria-label="Careers">
+      <a class="hiring__strip reveal" href="#careers">
+        <span class="hiring__tag">Now hiring</span>
+        <strong>Run the mela.</strong>
+        <span class="hiring__sub">10 open roles, with the pay on every one.</span>
+        <span class="hiring__cta">See open roles →</span>
+      </a>
+    </section>
+
+    <!-- ============ DOWNLOAD ============ -->
+    <section class="cta" id="download" aria-labelledby="cta-h">
+      <div class="cta__sky" aria-hidden="true"></div>
+      <img class="cta__cloud cta__cloud--a" src="img/cloud-puff.webp" width="647" height="243" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <img class="cta__cloud cta__cloud--b" src="img/cloud-torn-a.webp" width="826" height="314" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <div class="wrap cta__grid">
+        <div>
+          <h2 class="h2 h2--light h2--xl reveal" id="cta-h">Catch the next live.</h2>
+          <p class="lede lede--light reveal">Free on Android and iPhone. Free to watch.</p>
+          <div class="stores reveal">
+            <a class="store" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2.3 13.3 12l-9.7 9.7c-.4-.2-.6-.6-.6-1.1V3.4c0-.5.2-.9.6-1.1Zm10.8 10.8 2.6 2.6-11.2 6.4 8.6-9Zm3.9-3.9 2.9 1.7c.9.5.9 1.8 0 2.3l-2.9 1.7-2.8-2.9 2.8-2.8ZM5.8 1.9 17 8.3l-2.6 2.6-8.6-9Z" fill="currentColor" /></svg><span><small>Get it on</small>Google Play</span></a>
+            <a class="store" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8-1.7 0-3.2 1-4.1 2.5-1.8 3-.5 7.5 1.2 10 .8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.2ZM14 5.2c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z" fill="currentColor" /></svg><span><small>Download on the</small>App Store</span></a>
+          </div>
+        </div>
+        <figure class="qr reveal">
+          <img src="img/qr.svg" width="172" height="172" alt="QR code to download the Zoop app" loading="lazy" decoding="async" />
+          <figcaption>Scan with your phone’s camera</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="foot">
+      <div class="foot__word" id="foot-word" aria-hidden="true">
+        <span class="glyph" data-set="z" data-cur="1"><img src="img/l-z-1-jelly.webp" width="255" height="307" alt="" loading="lazy" /><i></i><i></i></span>
+        <span class="glyph" data-set="o" data-cur="2"><img src="img/l-o-2-glass-beads.webp" width="241" height="315" alt="" loading="lazy" /><i></i><i></i></span>
+        <span class="glyph" data-set="o" data-cur="5"><img src="img/l-o-5-iridescent.webp" width="250" height="306" alt="" loading="lazy" /><i></i><i></i></span>
+        <span class="glyph" data-set="p" data-cur="1"><img src="img/l-p-1-block.webp" width="239" height="325" alt="" loading="lazy" /><i></i><i></i></span>
+      </div>
+      <div class="wrap foot__grid">
+        <div><p class="foot__line">Bid small, win big.</p><p class="foot__muted">© 2026 Zoop Live · India’s Live Bazaar</p></div>
+        <nav aria-label="Zoop"><h3>Zoop</h3><a href="#main">Home</a><a href="#careers">Careers</a></nav>
+        <nav aria-label="Shop with zero worries"><h3>Shop with zero worries</h3><a href="#protection">Buyer protection</a><a href="#faq">Refunds</a><a href="#faq">Terms</a><a href="#faq">Privacy</a></nav>
+        <nav aria-label="Get the app"><h3>Get the app</h3><a href="#download">Android</a><a href="#download">iPhone</a><a href="mailto:help@zooplive.com">help@zooplive.com</a></nav>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ============ SVG SPRITE ============ -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="logo" viewBox="0 0 68.1053 18.3953"><g fill="currentColor"><path d="M24.7907 0C27.1455 0 29.0494 0.466517 30.502 1.39923C31.9547 2.31671 32.8035 3.59349 33.0481 5.22964C33.1093 5.62721 33.1555 6.17779 33.1861 6.88115C33.232 7.56915 33.2547 8.32597 33.2547 9.15156C33.2547 10.0231 33.232 10.8184 33.1861 11.537C33.1555 12.2555 33.1093 12.829 33.0481 13.2571C32.8035 14.8627 31.9547 16.1243 30.502 17.0418C29.0494 17.944 27.1455 18.3953 24.7907 18.3953C22.4362 18.3953 20.5326 17.9438 19.0801 17.0418C17.6428 16.1396 16.7939 14.8937 16.534 13.3035C16.4728 12.8754 16.419 12.3014 16.3731 11.5827C16.3425 10.8489 16.3274 10.0616 16.3274 9.22082C16.3274 8.41039 16.3425 7.66075 16.3731 6.97265C16.419 6.26931 16.4728 5.7187 16.534 5.32114C16.7939 3.63921 17.6504 2.33197 19.1031 1.39923C20.5555 0.466564 22.4515 3.56676e-05 24.7907 0ZM26.7886 6.0017C26.3425 5.72304 25.755 5.85885 25.4763 6.3048L22.4402 11.1627C22.1616 11.6086 22.2974 12.1962 22.7433 12.4749C23.1892 12.7535 23.7769 12.6182 24.0556 12.1724L27.091 7.31387C27.3696 6.86797 27.2343 6.28039 26.7886 6.0017Z" fill-rule="evenodd" clip-rule="evenodd"/><path d="M42.5649 0C44.9195 0 46.8236 0.466566 48.2762 1.39923C49.7287 2.31669 50.5777 3.5935 50.8223 5.22964C50.8835 5.62721 50.9297 6.1778 50.9603 6.88115C51.006 7.56915 51.0288 8.32597 51.0288 9.15156C51.0288 10.0231 51.006 10.8184 50.9603 11.537C50.9297 12.2555 50.8835 12.829 50.8223 13.2571C50.5777 14.8627 49.7287 16.1243 48.2762 17.0418C46.8236 17.9438 44.9197 18.3953 42.5649 18.3953C40.2104 18.3953 38.3068 17.9438 36.8543 17.0418C35.4171 16.1396 34.5682 14.8936 34.308 13.3035C34.2469 12.8754 34.1932 12.3014 34.1473 11.5827C34.1167 10.8489 34.1016 10.0616 34.1016 9.22082C34.1016 8.41039 34.1167 7.66075 34.1473 6.97265C34.1932 6.26932 34.2469 5.7187 34.308 5.32114C34.5682 3.63925 35.4246 2.33195 36.8771 1.39923C38.3297 0.466585 40.2257 5.67858e-05 42.5649 0ZM44.5639 6.0017C44.118 5.72314 43.5305 5.8589 43.2518 6.3048L40.2157 11.1627C39.9371 11.6086 40.0731 12.1962 40.5188 12.4749C40.9647 12.7535 41.5522 12.6182 41.8309 12.1724L44.8665 7.31387C45.145 6.86797 45.0098 6.28039 44.5639 6.0017Z" fill-rule="evenodd" clip-rule="evenodd"/><path d="M14.8934 0.390134C15.1045 0.390134 15.2759 0.56154 15.2759 0.772667V4.91636C15.2759 5.05359 15.2027 5.17982 15.0847 5.24995C13.8894 5.96056 7.56544 9.87684 9.88557 11.8585C11.1772 12.9613 13.8411 12.3503 14.9646 12.0231C15.2188 11.9491 15.4825 12.1383 15.4825 12.4031V17.6696C15.4824 17.8805 15.311 18.0515 15.0999 18.0515H0.382703C0.171638 18.0515 0.000270289 17.8805 0.000173611 17.6696V13.5227C0.000173611 13.3872 0.0700645 13.2628 0.185719 13.1923C1.38319 12.4625 7.89031 8.34776 5.39053 6.58311C4.18101 5.72937 1.92622 6.17612 0.920278 6.43758C0.66817 6.50312 0.413321 6.31488 0.413204 6.05442V0.772667C0.413204 0.56161 0.584069 0.390246 0.795098 0.390134H14.8934Z"/><path d="M62.7155 0.325247C63.694 0.32526 64.5887 0.516227 65.3989 0.898411C66.2246 1.26539 66.882 1.91584 67.3713 2.84856C67.8606 3.76603 68.1053 5.04291 68.1053 6.67898C68.1053 8.28442 67.853 9.56139 67.3485 10.5094C66.8439 11.442 66.1788 12.1147 65.3532 12.5275C64.5428 12.9251 63.6635 13.1242 62.7155 13.1242H59.6114C59.4004 13.1243 59.229 13.2951 59.2288 13.5061V17.6041C59.2288 17.8151 59.058 17.9865 58.847 17.9865H52.3866C52.1756 17.9865 52.004 17.8151 52.004 17.6041V0.707779C52.004 0.496706 52.1756 0.325333 52.3866 0.325247H62.7155ZM61.2991 2.88733C61.3416 2.64116 61.0102 2.52029 60.8842 2.73609L59.9088 4.40475C59.8115 4.57105 59.5641 4.54544 59.5028 4.36281L59.1667 3.362C59.0855 3.12123 58.7294 3.17963 58.7294 3.43381V5.01033C58.7293 5.18643 58.5357 5.29362 58.3864 5.20033L57.7985 4.83303C57.592 4.70398 57.3565 4.95028 57.4948 5.15076L58.2657 6.26657C58.3411 6.37618 58.305 6.5269 58.1881 6.59065L57.4084 7.01639C57.226 7.11598 57.2652 7.38857 57.4681 7.43261L58.5521 7.66581C58.6554 7.68803 58.7294 7.77941 58.7294 7.88505V8.91126C58.7294 9.13301 59.0172 9.22065 59.1405 9.03645L59.5091 8.4849C59.5872 8.36818 59.7526 8.3511 59.8528 8.4493L60.8944 9.4711C61.0597 9.63282 61.3323 9.46866 61.2668 9.24679L61.0317 8.45184C60.9852 8.29403 61.1189 8.14137 61.2814 8.16653L62.9195 8.4239C63.1576 8.46108 63.279 8.14737 63.0778 8.01466L62.1245 7.3875C61.9724 7.28724 61.9967 7.05698 62.1665 6.99098L63.9458 6.3028C64.1774 6.21319 64.1135 5.86943 63.8649 5.86943H62.2428C62.0521 5.86931 61.9484 5.64611 62.0712 5.50024L63.2352 4.1188C63.399 3.92444 63.1646 3.65068 62.9475 3.78266L61.3531 4.75106C61.1885 4.85094 60.9829 4.71076 61.0158 4.52104L61.2991 2.88733Z" fill-rule="evenodd" clip-rule="evenodd"/></g></symbol>
+      <symbol id="arrow" viewBox="0 0 22.9581 22.9581">
+        <g transform="rotate(45 11.479 11.479)" fill="none" stroke="currentColor" stroke-width="4.44" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.22 2.22h18.52v18.52" /><path d="M2.22 20.74 20.74 2.22" />
+        </g>
+      </symbol>
+      <symbol id="heart" viewBox="0 0 100 100">
+        <path d="M50 90C20 68 5 52 5 31 5 16 16 6 29 6c9 0 17 5 21 13 4-8 12-13 21-13 13 0 24 10 24 25 0 21-15 37-45 59Z" fill="#ff2f92" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke" />
+        <ellipse cx="30" cy="28" rx="9" ry="6" fill="#fff" opacity=".55" transform="rotate(-30 30 28)" />
+      </symbol>
+      <symbol id="sparkle" viewBox="0 0 100 100">
+        <path d="M50 4c4 30 16 42 46 46-30 4-42 16-46 46-4-30-16-42-46-46 30-4 42-16 46-46Z" fill="#fff6c9" stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke" />
+      </symbol>
+      <symbol id="bolt" viewBox="0 0 100 100">
+        <path d="M60 4 18 56h28l-8 40 44-56H54L60 4Z" fill="#0b1220" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke" />
+      </symbol>
+      <symbol id="coin" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="#ffd23f" stroke="#fff" stroke-width="7" />
+        <circle cx="50" cy="50" r="32" fill="none" stroke="#e8a400" stroke-width="3" />
+        <text x="50" y="65" text-anchor="middle" font-family="Inter, sans-serif" font-weight="900" font-size="44" fill="#b86e00">₹</text>
+      </symbol>
+      <symbol id="badge-ring" viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="76" fill="var(--badge-bg, #0b1220)" stroke="#fff" stroke-width="5" />
+      </symbol>
+      <path id="badge-path" d="M80 80m-56 0a56 56 0 1 1 112 0a56 56 0 1 1-112 0" />
+    </defs>
+  </svg>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
