@@ -77,14 +77,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: var(--pop); color: var(--ink); rotate: var(--tilt); scale: 1.08; outline: none;
   box-shadow: 0 6px 12px -4px rgba(11, 18, 32, .3), inset 0 1px 0 rgba(255, 255, 255, .6);
 }
-.nav__links em {
-  position: absolute; right: -6px; top: -7px; padding: 3px 5px 2px; border-radius: 5px; rotate: 10deg;
-  font: 800 8.5px/1 var(--sans); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: #fff;
-  background: #ff2f92; box-shadow: 0 2px 4px rgba(255, 47, 146, .4);
-  transition: rotate .45s var(--pop), translate .45s var(--pop);
-}
-.nav__links a:hover em { rotate: -8deg; translate: 2px -2px; background: #3a2bff; }
-
 .nav__cta {
   position: relative; display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px;
   font: 900 italic 14.5px/1 var(--sans); letter-spacing: -.005em; color: #fff; text-decoration: none; white-space: nowrap;
@@ -101,11 +93,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @keyframes glow { to { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35) inset, inset 0 -2px 3px rgba(0, 20, 120, .35), inset 0 1.5px 1px rgba(255, 255, 255, .7), 0 0 30px rgba(40, 140, 255, .8), 0 8px 22px -2px rgba(0, 80, 255, .6); } }
 .nav__cta:hover { transform: translateY(-1px) scale(1.05); }
 .nav__cta:active { transform: scale(.97); }
-.nav__free { position: absolute; right: -12px; top: -15px; width: 34px; height: 34px; rotate: 14deg; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); animation: wob 2.4s ease-in-out infinite alternate; }
-@keyframes wob { from { rotate: 4deg; scale: 1; } to { rotate: 22deg; scale: 1.08; } }
-.nav__free path { fill: #ffd23f; }
-.nav__free text { font: 900 19px/1 var(--sans); fill: #0b1220; letter-spacing: -.02em; }
-
 @media (max-width: 640px) { .nav__links { display: none; } .nav { top: 12px; height: 54px; } .nav__cta { height: 42px; padding: 0 18px; } }
 
 /* ================= HERO ================= */
@@ -406,10 +393,31 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   font: 900 italic 1.04em/1 var(--sans); padding-right: .06em;
   background: linear-gradient(90deg, red, #ff8832); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.inl { display: inline-block; vertical-align: middle; width: auto; margin: -.4em .04em -.3em; transition: transform .4s var(--pop); }
-.inl-mega { height: 1.75em; rotate: -6deg; }
-.inl-shoe { height: 1.28em; rotate: -4deg; }
-.inl:hover { transform: scale(1.15) rotate(8deg); }
+.inl { display: inline-block; vertical-align: middle; width: auto; margin: -.4em .04em -.3em; transition: scale .4s var(--pop); will-change: transform; }
+.inl-mega { height: 1.75em; rotate: -6deg; transform-origin: 30% 80%; animation: mega 3.6s linear infinite; }
+.inl-shoe { height: 1.28em; rotate: -4deg; transform-origin: 50% 100%; animation: shoe 2.9s linear infinite .6s; }
+.inl:hover { scale: 1.15; }
+/* cartoon motion: anticipate, snap, overshoot, settle, hold. Nothing but transforms, so it stays on the compositor. */
+@keyframes mega { /* shouting through the megaphone */
+  0%, 52%  { transform: translate(0, 0) scale(1, 1) rotate(0); }
+  58%      { transform: translate(-.04em, .03em) scale(1.06, .9) rotate(-9deg); }          /* inhale */
+  63%      { transform: translate(.05em, -.04em) scale(.92, 1.14) rotate(7deg); }          /* BLAST */
+  67%      { transform: translate(-.02em, 0) scale(1.1, .94) rotate(-5deg); }
+  71%      { transform: translate(.03em, -.02em) scale(.96, 1.07) rotate(4deg); }
+  75%      { transform: translate(-.015em, 0) scale(1.04, .97) rotate(-2.5deg); }
+  80%      { transform: translate(0, 0) scale(.99, 1.01) rotate(1deg); }
+  86%, 100%{ transform: translate(0, 0) scale(1, 1) rotate(0); }
+}
+@keyframes shoe { /* a little hop with squash on landing */
+  0%, 30%  { transform: translate(0, 0) scale(1, 1) rotate(0); }
+  38%      { transform: translate(0, .02em) scale(1.08, .88) rotate(2deg); }               /* crouch */
+  50%      { transform: translate(.03em, -.34em) scale(.9, 1.14) rotate(-9deg); }          /* up */
+  62%      { transform: translate(.05em, -.4em) scale(.94, 1.08) rotate(-12deg); }         /* hang */
+  74%      { transform: translate(0, 0) scale(1.14, .82) rotate(3deg); }                   /* land, squash */
+  81%      { transform: translate(0, 0) scale(.96, 1.06) rotate(-1.5deg); }
+  88%      { transform: translate(0, 0) scale(1.02, .98) rotate(.5deg); }
+  94%, 100%{ transform: translate(0, 0) scale(1, 1) rotate(0); }
+}
 .mini-swipe {
   position: relative; display: inline-flex; align-items: center; vertical-align: middle; height: 1.27em; margin: -.3em .08em -.2em;
   padding: 0 .4em 0 1.36em; border-radius: 999px; font-size: .92em; line-height: 1; color: #fff;
