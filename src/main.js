@@ -223,14 +223,13 @@ function go(i, user = false) {
 }
 
 /* The auction clock: one rAF loop drives the story bar, the 7s ring and live bids. */
-let raf = 0, last = 0, held = 0;
-const STOP = 100;
+let raf = 0, last = 0;
 function tick(t) {
   raf = requestAnimationFrame(tick);
   const dt = Math.min(64, t - (last || t));
   last = t;
-  held += dt;
-  if (held >= STOP) { waveStep(held); rig.step(held); held = 0; } // stop-motion: the ambient hero moves in ~10fps jolts
+  waveStep(dt);
+  rig.step(dt);
   if (paused.size || reduce) return;
   elapsed += dt;
   const k = Math.min(1, elapsed / ROUND);
@@ -319,14 +318,14 @@ const rig = (() => {
     },
     step(dt) {
       if (fresh) return;
-      dt = Math.min(dt / 1000, 0.12); t += dt;
+      dt = Math.min(dt / 1000, 1 / 30); t += dt;
       anchor();
       const gust = 0.62 + 0.38 * Math.sin(t * 0.7) * Math.sin(t * 0.31 + 1.3) + 0.22 * Math.sin(t * 1.9);
       const { al, k } = tag(gust);
       const dist = Math.hypot(E.x - A.x, E.y - A.y);
       const RL = Math.max(4, (dist * 1.16) / (RN - 1)); // a little slack, so the thread can ripple
       x[0] = A.x; y[0] = A.y; x[RN - 1] = E.x; y[RN - 1] = E.y;
-      const steps = Math.max(2, Math.ceil(dt / 0.02)), h = dt / steps;
+      const steps = 2, h = dt / steps;
       for (let s = 0; s < steps; s++) {
         for (let i = 1; i < RN - 1; i++) {
           const vx = (x[i] - px[i]) * 0.985, vy = (y[i] - py[i]) * 0.985;
@@ -868,7 +867,7 @@ function paintParallax() {
   pq = 0;
   for (const c of clouds) c.el.style.transform = `translate3d(${(px * 18 * c.d).toFixed(1)}px, ${(py * 10 * c.d - sy * 0.12 * c.d).toFixed(1)}px, 0)`;
 }
-const queue = () => { if (!pq) pq = setTimeout(paintParallax, STOP * 0.9); };
+const queue = () => { if (!pq) pq = requestAnimationFrame(paintParallax); };
 if (!reduce) {
   if (finePointer) {
     $('#hero').addEventListener('pointermove', (e) => {
@@ -899,54 +898,17 @@ addEventListener('scroll', () => {
   lastY = y;
 }, { passive: true });
 
-/* ------------------------------------------------------------------ *
- * Below the fold
- * ------------------------------------------------------------------ */
+/* scroll reveal */
 const revealIO = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); revealIO.unobserve(e.target); }
 }, { rootMargin: '0px 0px -8% 0px' });
-$$('.reveal').forEach((el) => {
-  const sib = [...el.parentElement.children].filter((c) => c.classList.contains('reveal'));
-  el.style.setProperty('--rd', `${Math.min(sib.indexOf(el), 6) * 0.07}s`);
-  revealIO.observe(el);
-});
-
-// brand tape: duplicate the run so the loop is seamless
-const track = $('.tape__track');
-track.innerHTML += track.innerHTML;
-[...track.children].slice(track.children.length / 2).forEach((s) => s.setAttribute('aria-hidden', 'true'));
-
-// mela string lights
-(function lights() {
-  const host = $('.lights');
-  const W = 1200, H = 120, n = 26;
-  let path = '', dots = '';
-  for (let s = 0; s < 3; s++) {
-    const x0 = (s * W) / 3, x1 = ((s + 1) * W) / 3, sag = 52 + s * 6;
-    path += `M${x0} 8 Q ${(x0 + x1) / 2} ${8 + sag * 2} ${x1} 8 `;
-    for (let i = 1; i < n / 3; i++) {
-      const t = i / (n / 3);
-      const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * ((x0 + x1) / 2) + t * t * x1;
-      const y = (1 - t) * (1 - t) * 8 + 2 * (1 - t) * t * (8 + sag * 2) + t * t * 8;
-      dots += `<circle cx="${x.toFixed(1)}" cy="${(y + 7).toFixed(1)}" r="5" style="--t:${rand(2, 4).toFixed(2)}s;--d:-${rand(0, 3).toFixed(2)}s"/>`;
-    }
-  }
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${path}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>${dots}</svg>`;
-})();
-
-// receipt: shadow wrapper (mask would clip a box-shadow)
-const receipt = $('.receipt');
-const rw = document.createElement('div');
-rw.className = 'receipt-shadow';
-receipt.replaceWith(rw);
-rw.append(receipt);
+$$('.reveal').forEach((el) => revealIO.observe(el));
 
 /* ------------------------------------------------------------------ *
  * Boot
  * ------------------------------------------------------------------ */
 layout();
 glitchWord($('#word'), { min: 6, max: 13, burstEvery: 5 });
-glitchWord($('#foot-word'), { min: 2.4, max: 5.5, burstEvery: 5 });
 bars.forEach((b, j) => b.setAttribute('aria-selected', j === 0));
 if (document.fonts) document.fonts.ready.then(initWave); else initWave();
 rig.attach(0);
