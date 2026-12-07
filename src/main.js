@@ -276,11 +276,16 @@ const thread = $('.thread', device);
 const tagEl = $('.tag', device);
 const [tBase, tTwist] = $$('.thread__base, .thread__twist', thread);
 const knot = $('.thread__knot', thread);
-const RN = 10, RL = 11.5; // nodes, segment length (design px)
+const RN = 10; // thread nodes
+// The tag floats where it always did (left of the phone, text near-level) and just rides the air:
+// no gravity. The thread is slack between the lot and the tag's eyelet and ripples in the wind.
+const TAG_AT = { d: [-33.6, 163], m: [-6, 150] }; // tag centre, design px inside the device
+const TAG_TILT = 82.4 * Math.PI / 180;             // tag axis points toward the lot, text reads ~level
+const TAG_MID = [25.8, 63.5];                      // tag centre relative to its eyelet (unrotated)
 const rig = (() => {
   const x = new Float32Array(RN), y = new Float32Array(RN), px = new Float32Array(RN), py = new Float32Array(RN);
-  const A = { x: 0, y: 0 };
-  let t = 0, ang = 0, fresh = true, hideT = 0, cs = null, started = false;
+  const A = { x: 0, y: 0 }, E = { x: 0, y: 0 };
+  let t = 0, fresh = true, hideT = 0, cs = null, started = false;
   const anchor = () => {
     const p = PRODUCTS[idx], el = prodImgs[idx];
     cs = cs && cs.el === el ? cs : { el, st: getComputedStyle(el) };
@@ -291,10 +296,21 @@ const rig = (() => {
     A.x = p.cx + qx * Math.cos(r) - qy * Math.sin(r) + m.e;
     A.y = p.cy + qx * Math.sin(r) + qy * Math.cos(r) + m.f;
   };
-  const place = () => { // start as a loose droop from the new anchor
-    anchor();
-    for (let i = 0; i < RN; i++) { x[i] = px[i] = A.x - i * RL * 0.8; y[i] = py[i] = A.y + i * RL * 0.5; }
-    ang = 0.9;
+  // where the tag is this instant: its resting spot, drifting and tilting a little with the breeze
+  const tag = (gust) => {
+    const mob = root.dataset.layout === 'm', k = mob ? 0.82 : 1, c = TAG_AT[mob ? 'm' : 'd'];
+    const sw = reduce ? 0 : 1;
+    const cx = c[0] + sw * (7 * Math.sin(t * 0.9) + 4 * Math.sin(t * 1.7 + 1) * gust);
+    const cy = c[1] + sw * (6 * Math.sin(t * 1.1 + 2) + 3 * Math.sin(t * 2.1) * gust);
+    const al = TAG_TILT + sw * (0.09 * Math.sin(t * 1.3 + 0.5) + 0.045 * Math.sin(t * 2.7) * gust);
+    const co = Math.cos(al), si = Math.sin(al);
+    E.x = cx - k * (TAG_MID[0] * co - TAG_MID[1] * si);
+    E.y = cy - k * (TAG_MID[0] * si + TAG_MID[1] * co);
+    return { al, k };
+  };
+  const place = () => {
+    anchor(); tag(0.6);
+    for (let i = 0; i < RN; i++) { const f = i / (RN - 1); x[i] = px[i] = A.x + (E.x - A.x) * f; y[i] = py[i] = A.y + (E.y - A.y) * f; }
   };
   return {
     attach() {
@@ -308,39 +324,34 @@ const rig = (() => {
       if (fresh) return;
       dt = Math.min(dt / 1000, 1 / 30); t += dt;
       anchor();
-      // breeze: always from the right, gusting, with a slow swirl on top
       const gust = 0.62 + 0.38 * Math.sin(t * 0.7) * Math.sin(t * 0.31 + 1.3) + 0.22 * Math.sin(t * 1.9);
-      const wx = reduce ? 0 : -(0.9 + 1.5 * gust) * 520, wy = reduce ? 0 : Math.sin(t * 2.3) * 140 + Math.sin(t * 0.9) * 90;
-      const G = 560;
-      x[0] = A.x; y[0] = A.y;
+      const { al, k } = tag(gust);
+      const dist = Math.hypot(E.x - A.x, E.y - A.y);
+      const RL = Math.max(4, (dist * 1.16) / (RN - 1)); // a little slack, so the thread can ripple
+      x[0] = A.x; y[0] = A.y; x[RN - 1] = E.x; y[RN - 1] = E.y;
       const steps = 2, h = dt / steps;
       for (let s = 0; s < steps; s++) {
-        for (let i = 1; i < RN; i++) {
-          const tip = i === RN - 1, kw = tip ? 1 : 0.55, kg = tip ? 2.2 : 1;
-          const vx = (x[i] - px[i]) * 0.992, vy = (y[i] - py[i]) * 0.992;
+        for (let i = 1; i < RN - 1; i++) {
+          const vx = (x[i] - px[i]) * 0.985, vy = (y[i] - py[i]) * 0.985;
           px[i] = x[i]; py[i] = y[i];
-          x[i] += vx + wx * kw * h * h;
-          y[i] += vy + (G * kg + wy * kw * 0.3) * h * h;
+          // air: a slow travelling wave pushes the thread sideways, no gravity at all
+          const w = reduce ? 0 : Math.sin(t * 3.1 - i * 0.9) * 260 * gust, w2 = reduce ? 0 : Math.sin(t * 2.3 - i * 0.7 + 1) * 140;
+          x[i] += vx + w2 * h * h;
+          y[i] += vy + w * h * h;
         }
-        for (let k = 0; k < 7; k++) {
-          x[0] = A.x; y[0] = A.y;
+        for (let it = 0; it < 6; it++) {
+          x[0] = A.x; y[0] = A.y; x[RN - 1] = E.x; y[RN - 1] = E.y;
           for (let i = 0; i < RN - 1; i++) {
             const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], d = Math.hypot(dx, dy) || 1e-3, e = (d - RL) / d;
-            const w0 = i === 0 ? 0 : 0.5, w1 = i === 0 ? 1 : 0.5;
-            x[i] += dx * e * w0; y[i] += dy * e * w0;
-            x[i + 1] -= dx * e * w1; y[i + 1] -= dy * e * w1;
+            const a0 = i === 0 ? 0 : i === RN - 2 ? 1 : 0.5, a1 = i === RN - 2 ? 0 : i === 0 ? 1 : 0.5;
+            x[i] += dx * e * a0; y[i] += dy * e * a0;
+            x[i + 1] -= dx * e * a1; y[i + 1] -= dy * e * a1;
           }
         }
       }
-      // tag follows the last segment; a touch of flutter rides on the gusts
-      const dx = x[RN - 1] - x[RN - 3], dy = y[RN - 1] - y[RN - 3];
-      let target = -Math.atan2(dx, dy);
-      target += reduce ? 0 : Math.sin(t * 5.1 + 0.6) * 0.07 * (0.4 + gust);
-      let dA = target - ang; dA = Math.atan2(Math.sin(dA), Math.cos(dA));
-      ang += dA * Math.min(1, dt * 9);
-      tagEl.style.translate = `${x[RN - 1].toFixed(2)}px ${y[RN - 1].toFixed(2)}px`;
-      tagEl.style.rotate = `${ang.toFixed(4)}rad`;
-      // thread as a smooth curve through the nodes
+      tagEl.style.translate = `${E.x.toFixed(2)}px ${E.y.toFixed(2)}px`;
+      tagEl.style.rotate = `${al.toFixed(4)}rad`;
+      tagEl.style.scale = String(k);
       let d = `M${x[0].toFixed(1)} ${y[0].toFixed(1)}`;
       for (let i = 1; i < RN - 1; i++) d += `Q${x[i].toFixed(1)} ${y[i].toFixed(1)} ${((x[i] + x[i + 1]) / 2).toFixed(1)} ${((y[i] + y[i + 1]) / 2).toFixed(1)}`;
       d += `L${x[RN - 1].toFixed(1)} ${y[RN - 1].toFixed(1)}`;
