@@ -807,7 +807,6 @@ if (mini) {
       if (!first) B.lead = (B.tL + B.tR) / 2 >= prevC ? 1 : -1;
       else B.lead = 1;
       B.cur = a; B.on = true; B.off = 0;
-      goo.style.setProperty('--blob', a.style.getPropertyValue('--pop') || '#ff2f92');
       links.forEach((l) => l.classList.toggle('is-hot', l === a));
       goo.classList.add('is-on');
       wake();

@@ -73,11 +73,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   position: relative; z-index: 1; font: 650 13.5px/1 var(--sans); color: var(--ink-2); text-decoration: none; padding: 12px 13px; border-radius: 999px; white-space: nowrap;
   transition: color .25s; outline: none;
 }
-.nav__links a.is-hot { color: var(--ink); }
+.nav__links a.is-hot { color: #fff; }
 /* slime: two flat-colour blobs that merge through the goo filter; the lead edge races ahead, the trail edge drags */
 .nav__goo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; filter: url(#goo); opacity: 0; transition: opacity .22s; }
 .nav__goo.is-on { opacity: 1; }
-.blob { position: absolute; left: 0; top: 0; display: block; will-change: transform, width, height; background-color: var(--blob, #ff2f92); transition: background-color .3s; }
+.blob { position: absolute; left: 0; top: 0; display: block; will-change: transform, width, height; background-color: #0651fc; /* Zoop blue, always */  }
 .blob--main {
   background-image:
     radial-gradient(70% 55% at 32% 18%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 70%),
