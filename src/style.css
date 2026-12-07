@@ -274,12 +274,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .device.no-t .thread, .device.no-t .tag { transition: none; }
 .tag img { position: absolute; left: -34.5px; top: -9px; width: 120.5px; height: 145px; max-width: none; }
 .tag__txt {
-  position: absolute; left: 25px; top: 74px; translate: -50% -50%; rotate: -112deg; /* the board is cut ~22deg off plumb: the type runs along its long edges */
+  position: absolute; left: 30px; top: 67px; translate: -50% -50%; rotate: -112deg; /* the board is cut ~22deg off plumb: the type runs along its long edges */
   display: grid; justify-items: center; font-family: var(--display); line-height: 1; white-space: nowrap;
-  color: rgba(22, 24, 38, .66); mix-blend-mode: multiply;
+  color: #23263a; -webkit-text-stroke: 1.8px #e8e0cb; text-align: center; gap: 2px; /* hairline in the board's own colour cuts a thin inner outline into the type */
 }
-.tag__txt small { font-size: 11px; }
-.tag__txt b { font-weight: 400; font-size: 25px; letter-spacing: -.5px; }
+.tag__txt small { -webkit-text-stroke-width: .8px; font-size: 14px; letter-spacing: .6px; }
+.tag__txt b { font-weight: 400; font-size: 33px; letter-spacing: -.5px; }
 
 .products { position: absolute; inset: 0; pointer-events: none; }
 .prod {
